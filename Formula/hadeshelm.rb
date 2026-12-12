@@ -1,28 +1,28 @@
 class Hadeshelm < Formula
   desc "Prepare Australian Privacy Act requests to data brokers and track the replies"
   homepage "https://github.com/yungSNAT/HadesHelm"
-  version "0.1.0"
+  version "0.2.0"
   license "AGPL-3.0-or-later"
 
   on_macos do
     on_arm do
-      url "https://github.com/yungSNAT/HadesHelm/releases/download/v0.1.0/hadeshelm-0.1.0-aarch64-apple-darwin.tar.gz"
-      sha256 "97f15e9fc2713b2da8522dbdbbb08acec20340c6455ee53e33961551f628f55e"
+      url "https://github.com/yungSNAT/HadesHelm/releases/download/v0.2.0/hadeshelm-0.2.0-aarch64-apple-darwin.tar.gz"
+      sha256 "dec0a631dbd9ff692c27ad1878b86db803fce53e451310003857dcd1b58e185f"
     end
     on_intel do
-      url "https://github.com/yungSNAT/HadesHelm/releases/download/v0.1.0/hadeshelm-0.1.0-x86_64-apple-darwin.tar.gz"
-      sha256 "2d564dc9e5014739bdd97ba61081818c696f2413a2c00a3d8b20858a66cbea87"
+      url "https://github.com/yungSNAT/HadesHelm/releases/download/v0.2.0/hadeshelm-0.2.0-x86_64-apple-darwin.tar.gz"
+      sha256 "1ad8a1a5a734e773877a98f468f1791d673d919796213f9b9335ab2039248da5"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/yungSNAT/HadesHelm/releases/download/v0.1.0/hadeshelm-0.1.0-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "833377be8a0e336abc73ac20149252932d6207a2492fcb9e3f8abde3385065e1"
+      url "https://github.com/yungSNAT/HadesHelm/releases/download/v0.2.0/hadeshelm-0.2.0-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "64f2efc29d4e95d6e33764f5fcb2a70ae7ee8ab8494ea45f438fc30413a70703"
     end
     on_intel do
-      url "https://github.com/yungSNAT/HadesHelm/releases/download/v0.1.0/hadeshelm-0.1.0-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "402732b1f96a5b5a12f1ffa2c00bbce36fef2314bd2c9334b00d0a32777db5e2"
+      url "https://github.com/yungSNAT/HadesHelm/releases/download/v0.2.0/hadeshelm-0.2.0-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "c3966cdc05df5853dc575a94d564281566f275ac6a38988abf86c661dd5497e2"
     end
   end
 

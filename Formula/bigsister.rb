@@ -1,28 +1,28 @@
 class Bigsister < Formula
   desc "Find where your coding agent's tokens go, from its own transcripts"
   homepage "https://github.com/yungSNAT/BigSister"
-  version "0.5.0"
+  version "0.6.1"
   license "Apache-2.0"
 
   on_macos do
     on_arm do
-      url "https://github.com/yungSNAT/BigSister/releases/download/v0.5.0/bigsister-0.5.0-aarch64-apple-darwin.tar.gz"
-      sha256 "93d72becf099ceb3912a9b793465652d68389fa7cbff0c9f56595dae9065cf2d"
+      url "https://github.com/yungSNAT/BigSister/releases/download/v0.6.1/bigsister-0.6.1-aarch64-apple-darwin.tar.gz"
+      sha256 "978c0e169753f41bb8960deba5710b4aa99f5b4a9a82f63daf6d97df87dac277"
     end
     on_intel do
-      url "https://github.com/yungSNAT/BigSister/releases/download/v0.5.0/bigsister-0.5.0-x86_64-apple-darwin.tar.gz"
-      sha256 "2a1e621662c628aba06905dd3b291a8ebab363e29f99bdf71212bfd22672d771"
+      url "https://github.com/yungSNAT/BigSister/releases/download/v0.6.1/bigsister-0.6.1-x86_64-apple-darwin.tar.gz"
+      sha256 "d9b72900d91895d78920708bbbcc1ca54707e9b05fbedbe4c1e654d8e5f02117"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/yungSNAT/BigSister/releases/download/v0.5.0/bigsister-0.5.0-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "400609a78e091ce3d63202c66a570bba42c7dc3df3efed16b468de0f2f73a4c7"
+      url "https://github.com/yungSNAT/BigSister/releases/download/v0.6.1/bigsister-0.6.1-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "c24113c0e85fd8a5cc410221578ce0342e3c0ec2642461ef7ca5d21a97ebf949"
     end
     on_intel do
-      url "https://github.com/yungSNAT/BigSister/releases/download/v0.5.0/bigsister-0.5.0-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "62eea1945dc67839923b383e84bf17787d179ccc5496577c8675bb8bd2d6e375"
+      url "https://github.com/yungSNAT/BigSister/releases/download/v0.6.1/bigsister-0.6.1-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "183ac562036b0b0f3de13b5257c8c78f9751f09f66e6e98cb1d602410eed03ec"
     end
   end
 

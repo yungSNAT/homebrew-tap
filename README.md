@@ -1,14 +1,22 @@
 # homebrew-tap
 
-Homebrew tap for [yungSNAT](https://github.com/yungSNAT) open source tools.
+Install Alcuin, BigSister and HadesHelm on macOS or Linux with [Homebrew](https://brew.sh/).
 
 ## Install
+
+Run the command for the tool you want. Homebrew adds this tap automatically.
 
 ```sh
 brew install yungSNAT/tap/bigsister
 brew install yungSNAT/tap/hadeshelm
 brew install yungSNAT/tap/alcuin
 ```
+
+## Check an installation
+
+Run `brew test yungSNAT/tap/hadeshelm` to check HadesHelm. Replace `hadeshelm` with `bigsister` or `alcuin` to check another tool.
+
+The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 3 formulae from the checkout on macOS and Linux.
 
 ## Formulae
 

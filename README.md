@@ -14,6 +14,6 @@ brew install yungSNAT/tap/alcuin
 
 | Formula | Version | Repository |
 | --- | --- | --- |
-| `alcuin` | 0.3.0 | [yungSNAT/Alcuin](https://github.com/yungSNAT/Alcuin) |
-| `bigsister` | 0.5.0 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
-| `hadeshelm` | 0.1.0 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
+| `alcuin` | 0.3.1 | [yungSNAT/Alcuin](https://github.com/yungSNAT/Alcuin) |
+| `bigsister` | 0.6.1 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
+| `hadeshelm` | 0.2.0 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |

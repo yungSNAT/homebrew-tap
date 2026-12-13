@@ -1,5 +1,7 @@
 # homebrew-tap
 
+[![Codecov](https://codecov.io/gh/yungSNAT/homebrew-tap/branch/main/graph/badge.svg)](https://app.codecov.io/gh/yungSNAT/homebrew-tap)
+
 Install Alcuin, BigSister and HadesHelm on macOS or Linux with [Homebrew](https://brew.sh/).
 
 ## Install
@@ -18,7 +20,7 @@ brew install yungSNAT/tap/alcuin
 
 Run `brew test yungSNAT/tap/hadeshelm` to check HadesHelm. Replace `hadeshelm` with `bigsister` or `alcuin` to check another tool.
 
-The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 3 formulae from the checkout on macOS and Linux.
+The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 3 formulae on macOS and Linux. It checks each supported release archive against its platform and checksum. Codecov measures the Ruby formulae in this tap.
 
 ## Formulae
 

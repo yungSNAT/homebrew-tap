@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   install:
     strategy:
@@ -26,10 +30,57 @@ jobs:
       - if: runner.os == 'Linux'
         run: echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
       - name: Install and test the formulae from this checkout
+        shell: bash
         run: |
           brew tap-new --no-git yungsnat/tap
           cp Formula/*.rb "$(brew --repository yungsnat/tap)/Formula/"
-          for tool in alcuin bigsister hadeshelm; do
-            brew install "yungSNAT/tap/$tool"
-            brew test "yungSNAT/tap/$tool"
+          run=(brew)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            cache=$(brew --cache)
+            mkdir -p "$cache"
+            mkdir "$cache/formula-coverage"
+            run=(brew ruby -- "$GITHUB_WORKSPACE/.github/coverage/run.rb")
+            brew trust yungsnat/tap
+            # Load each target separately so Ruby records its selected archive.
+            brew ruby -- .github/coverage/assets.rb macos arm alcuin bigsister hadeshelm
+            brew ruby -- .github/coverage/assets.rb macos intel bigsister hadeshelm
+            brew ruby -- .github/coverage/assets.rb linux arm alcuin bigsister hadeshelm
+            brew ruby -- .github/coverage/assets.rb linux intel alcuin bigsister hadeshelm
+          fi
+          for recipe in Formula/*.rb; do
+            formula="yungsnat/tap/$(basename "$recipe" .rb)"
+            "${run[@]}" install "$formula"
+            "${run[@]}" test "$formula"
           done
+      - if: runner.os == 'Linux'
+        run: brew ruby -- .github/coverage/report.rb "$RUNNER_TEMP/formulae.lcov"
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: formula-coverage
+          path: ${{ runner.temp }}/formulae.lcov
+          if-no-files-found: error
+          retention-days: 7
+
+  codecov:
+    name: Upload formula coverage to Codecov
+    needs: install
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: formula-coverage
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          use_oidc: true
+          files: formulae.lcov
+          disable_search: true
+          fail_ci_if_error: true

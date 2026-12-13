@@ -28,4 +28,4 @@ The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 3
 | --- | --- | --- |
 | `alcuin` | 0.3.1 | [yungSNAT/Alcuin](https://github.com/yungSNAT/Alcuin) |
 | `bigsister` | 0.6.1 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
-| `hadeshelm` | 0.2.0 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
+| `hadeshelm` | 0.3.0 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |

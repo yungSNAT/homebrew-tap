@@ -11,6 +11,7 @@ on:
           - alcuin
           - bigsister
           - hadeshelm
+          - laconic-check
       version:
         description: Target release version without leading v (for example 0.6.2)
         required: true
@@ -42,9 +43,10 @@ jobs:
           import hashlib, os, pathlib, re, sys, urllib.error, urllib.request
 
           REPOS = {
-              "alcuin": "Alcuin",
-              "bigsister": "BigSister",
-              "hadeshelm": "HadesHelm",
+              "alcuin": ("Alcuin", "v"),
+              "bigsister": ("BigSister", "v"),
+              "hadeshelm": ("HadesHelm", "v"),
+              "laconic-check": ("Laconic", "laconic-check-v"),
           }
 
           name = os.environ["FORMULA_NAME"].strip()
@@ -54,14 +56,14 @@ jobs:
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.]+)?", ver):
               sys.exit(f"invalid semver version: {ver!r}")
 
-          repo = REPOS[name]
+          repo, tag_prefix = REPOS[name]
           path = pathlib.Path("Formula") / f"{name}.rb"
           if not path.is_file():
               sys.exit(f"missing formula: {path}")
 
           text = path.read_text(encoding="utf-8")
           old_match = re.search(
-              rf'https://github\.com/yungSNAT/{re.escape(repo)}/releases/download/v([^/]+)/',
+              rf'https://github\.com/yungSNAT/{re.escape(repo)}/releases/download/{re.escape(tag_prefix)}([^/]+)/',
               text,
           )
           if not old_match:
@@ -75,7 +77,7 @@ jobs:
           updated_urls = 0
           i = 0
           url_re = re.compile(
-              rf'^(\s*url\s+")(https://github\.com/yungSNAT/{re.escape(repo)}/releases/download/v{re.escape(old_ver)}/[^"]+)(".*)$'
+              rf'^(\s*url\s+")(https://github\.com/yungSNAT/{re.escape(repo)}/releases/download/{re.escape(tag_prefix)}{re.escape(old_ver)}/[^"]+)(".*)$'
           )
 
           while i < len(lines):
@@ -90,9 +92,9 @@ jobs:
                   if not m:
                       sys.exit(f"unexpected url line {i + 1}: {line.strip()}")
                   old_url = m.group(2)
-                  new_url = old_url.replace(f"/v{old_ver}/", f"/v{ver}/").replace(
-                      f"-{old_ver}-", f"-{ver}-"
-                  )
+                  new_url = old_url.replace(
+                      f"/{tag_prefix}{old_ver}/", f"/{tag_prefix}{ver}/"
+                  ).replace(f"-{old_ver}-", f"-{ver}-")
                   if new_url == old_url:
                       sys.exit(f"URL did not change on line {i + 1}: {old_url}")
                   if i + 1 >= len(lines) or not re.match(

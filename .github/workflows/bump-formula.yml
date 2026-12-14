@@ -1,0 +1,116 @@
+name: Bump formula
+
+on:
+  workflow_dispatch:
+    inputs:
+      formula:
+        description: Formula name under Formula/ (without .rb)
+        required: true
+        type: choice
+        options:
+          - alcuin
+          - bigsister
+          - hadeshelm
+      version:
+        description: Target release version without leading v (for example 0.6.2)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: bump-formula-${{ inputs.formula }}
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Update formula URLs and SHA-256 checksums
+        env:
+          FORMULA_NAME: ${{ inputs.formula }}
+          TARGET_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, sys, urllib.request
+
+          name = os.environ["FORMULA_NAME"].strip()
+          ver = os.environ["TARGET_VERSION"].strip().lstrip("v")
+          if not re.fullmatch(r"[a-z0-9-]+", name):
+              sys.exit(f"invalid formula name: {name!r}")
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.]+)?", ver):
+              sys.exit(f"invalid semver version: {ver!r}")
+
+          path = pathlib.Path("Formula") / f"{name}.rb"
+          if not path.is_file():
+              sys.exit(f"missing formula: {path}")
+
+          text = path.read_text(encoding="utf-8")
+          old_match = re.search(r'/releases/download/v([^/]+)/', text)
+          if not old_match:
+              sys.exit("could not find /releases/download/v<version>/ in formula")
+          old_ver = old_match.group(1)
+          if old_ver == ver:
+              sys.exit(f"{path} is already at version {ver}")
+
+          lines = text.splitlines(keepends=True)
+          out = []
+          pending_sha = None
+          updated_urls = 0
+
+          for line in lines:
+              if re.match(r'^\s*version\s+"[^"]+"', line):
+                  out.append(re.sub(r'version\s+"[^"]+"', f'version "{ver}"', line, count=1))
+                  continue
+
+              url_m = re.match(r'^(\s*url\s+")(https://github\.com/yungSNAT/[^"]+)(".*)$', line)
+              if url_m:
+                  old_url = url_m.group(2)
+                  new_url = old_url.replace(f"/v{old_ver}/", f"/v{ver}/").replace(f"-{old_ver}-", f"-{ver}-")
+                  with urllib.request.urlopen(new_url, timeout=60) as resp:
+                      digest = hashlib.sha256(resp.read()).hexdigest()
+                  pending_sha = digest
+                  updated_urls += 1
+                  out.append(f"{url_m.group(1)}{new_url}{url_m.group(3)}\n")
+                  continue
+
+              if pending_sha is not None and re.match(r'^\s*sha256\s+"[0-9a-f]{64}"', line):
+                  out.append(re.sub(r'sha256\s+"[0-9a-f]{64}"', f'sha256 "{pending_sha}"', line, count=1))
+                  pending_sha = None
+                  continue
+
+              out.append(line)
+
+          if updated_urls == 0 or pending_sha is not None:
+              sys.exit(f"unexpected formula structure (updated_urls={updated_urls}, pending_sha={pending_sha})")
+
+          path.write_text("".join(out), encoding="utf-8")
+          print(f"Updated {path} from {old_ver} to {ver} ({updated_urls} archives verified)")
+          PY
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORMULA_NAME: ${{ inputs.formula }}
+          TARGET_VERSION: ${{ inputs.version }}
+        run: |
+          VER="${TARGET_VERSION#v}"
+          BRANCH="bump/${FORMULA_NAME}-${VER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add "Formula/${FORMULA_NAME}.rb"
+          git commit -m "chore(${FORMULA_NAME}): bump to v${VER}"
+          git push -u origin "$BRANCH"
+          gh pr create --draft \
+            --base main \
+            --head "$BRANCH" \
+            --title "chore(${FORMULA_NAME}): bump to v${VER}" \
+            --body "Updates \`Formula/${FORMULA_NAME}.rb\` to \`v${VER}\` with SHA-256 checksums computed from the published GitHub release archives."

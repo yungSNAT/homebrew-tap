@@ -1,6 +1,6 @@
 # homebrew-tap
 
-[![Codecov](https://codecov.io/gh/yungSNAT/homebrew-tap/branch/main/graph/badge.svg)](https://app.codecov.io/gh/yungSNAT/homebrew-tap)
+[![Homebrew](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml/badge.svg?branch=main)](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml) [![Codecov](https://codecov.io/gh/yungSNAT/homebrew-tap/branch/main/graph/badge.svg)](https://app.codecov.io/gh/yungSNAT/homebrew-tap) [![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
 
 Install Alcuin, BigSister, HadesHelm and Laconic (`laconic-check`) on macOS or Linux with [Homebrew](https://brew.sh/).
 
@@ -27,7 +27,7 @@ The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 4
 
 | Formula | Version | Repository |
 | --- | --- | --- |
-| `alcuin` | 0.3.1 | [yungSNAT/Alcuin](https://github.com/yungSNAT/Alcuin) |
-| `bigsister` | 0.6.1 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
+| `alcuin` | 0.3.3 | [yungSNAT/Alcuin](https://github.com/yungSNAT/Alcuin) |
+| `bigsister` | 0.6.2 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
 | `hadeshelm` | 0.3.0 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
 | `laconic-check` | 0.11.0 | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |

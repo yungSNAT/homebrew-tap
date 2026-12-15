@@ -8,7 +8,6 @@ on:
         required: true
         type: choice
         options:
-          - alcuin
           - bigsister
           - hadeshelm
           - laconic-check
@@ -43,7 +42,6 @@ jobs:
           import hashlib, os, pathlib, re, sys, urllib.error, urllib.request
 
           REPOS = {
-              "alcuin": ("Alcuin", "v"),
               "bigsister": ("BigSister", "v"),
               "hadeshelm": ("HadesHelm", "v"),
               "laconic-check": ("Laconic", "laconic-check-v"),

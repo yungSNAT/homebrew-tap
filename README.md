@@ -26,6 +26,6 @@ The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 3
 
 | Formula | Version | Repository |
 | --- | --- | --- |
-| `bigsister` | 0.6.2 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
-| `hadeshelm` | 0.3.0 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
+| `bigsister` | 0.7.0 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
+| `hadeshelm` | 0.3.1 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
 | `laconic-check` | 0.11.0 | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |

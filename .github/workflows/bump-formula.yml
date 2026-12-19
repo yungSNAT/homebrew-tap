@@ -35,16 +35,18 @@ jobs:
 
       - name: Update formula URLs and SHA-256 checksums
         env:
+          GH_TOKEN: ${{ github.token }}
           FORMULA_NAME: ${{ inputs.formula }}
           TARGET_VERSION: ${{ inputs.version }}
         run: |
           python3 - <<'PY'
-          import hashlib, os, pathlib, re, sys, urllib.error, urllib.request
+          import hashlib, os, pathlib, re, subprocess, sys, tempfile, urllib.error, urllib.request
 
           REPOS = {
-              "bigsister": ("BigSister", "v"),
-              "hadeshelm": ("HadesHelm", "v"),
-              "laconic-check": ("Laconic", "laconic-check-v"),
+              # Repository, tag prefix and the repository of the workflow that signs its release attestations.
+              "bigsister": ("BigSister", "v", "ryanduguid/release-policy"),
+              "hadeshelm": ("HadesHelm", "v", "ryanduguid/release-policy"),
+              "laconic-check": ("Laconic", "laconic-check-v", "yungSNAT/Laconic"),
           }
 
           name = os.environ["FORMULA_NAME"].strip()
@@ -54,7 +56,7 @@ jobs:
           if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.]+)?", ver):
               sys.exit(f"invalid semver version: {ver!r}")
 
-          repo, tag_prefix = REPOS[name]
+          repo, tag_prefix, signer_repo = REPOS[name]
           path = pathlib.Path("Formula") / f"{name}.rb"
           if not path.is_file():
               sys.exit(f"missing formula: {path}")
@@ -101,7 +103,20 @@ jobs:
                       sys.exit(f"expected sha256 line immediately after url on line {i + 1}")
 
                   with urllib.request.urlopen(new_url, timeout=60) as resp:
-                      digest = hashlib.sha256(resp.read()).hexdigest()
+                      data = resp.read()
+                  with tempfile.TemporaryDirectory() as tmp:
+                      archive = pathlib.Path(tmp) / "archive"
+                      archive.write_bytes(data)
+                      subprocess.run(
+                          [
+                              "gh", "attestation", "verify", str(archive),
+                              "--repo", f"yungSNAT/{repo}",
+                              "--signer-repo", signer_repo,
+                              "--source-ref", f"refs/tags/{tag_prefix}{ver}",
+                          ],
+                          check=True,
+                      )
+                  digest = hashlib.sha256(data).hexdigest()
 
                   try:
                       with urllib.request.urlopen(f"{new_url}.sha256", timeout=30) as sresp:
@@ -136,6 +151,17 @@ jobs:
               sys.exit(f"no release URLs updated in {path}")
 
           path.write_text("".join(out), encoding="utf-8")
+
+          readme = pathlib.Path("README.md")
+          table, rows = re.subn(
+              rf"^(\| `{re.escape(name)}` \| )[^ |]+( \|)",
+              rf"\g<1>{ver}\g<2>",
+              readme.read_text(encoding="utf-8"),
+              flags=re.M,
+          )
+          if rows != 1:
+              sys.exit(f"expected one README.md row for {name}, found {rows}")
+          readme.write_text(table, encoding="utf-8")
           print(f"Updated {path} from {old_ver} to {ver} ({updated_urls} archives verified)")
           PY
 
@@ -159,7 +185,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add "Formula/${FORMULA_NAME}.rb"
+          git add "Formula/${FORMULA_NAME}.rb" README.md
           git commit -m "chore(${FORMULA_NAME}): bump to v${VER}"
           git push -u origin "$BRANCH"
           gh pr create --draft \

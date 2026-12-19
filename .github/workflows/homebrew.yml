@@ -29,6 +29,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check README versions match the formulae
+        shell: bash
+        run: |
+          status=0
+          for recipe in Formula/*.rb; do
+            name=$(basename "$recipe" .rb)
+            want=$(sed -nE 's/^  version "([^"]+)"$/\1/p' "$recipe")
+            got=$(sed -nE "s/^\| \`$name\` \| ([^ |]+) \|.*/\1/p" README.md)
+            if [[ -z "$want" || "$got" != "$want" ]]; then
+              echo "::error file=README.md::$name is '$got' in README.md but '$want' in $recipe"
+              status=1
+            fi
+          done
+          recipes=(Formula/*.rb)
+          rows=$(grep -c '^| `' README.md)
+          if [[ "$rows" != "${#recipes[@]}" ]]; then
+            echo "::error file=README.md::README.md has $rows formula rows but Formula/ has ${#recipes[@]} formulae"
+            status=1
+          fi
+          exit "$status"
       - if: runner.os == 'Linux'
         run: echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
       - name: Install and test the formulae from this checkout

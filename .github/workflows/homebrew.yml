@@ -42,6 +42,12 @@ jobs:
               status=1
             fi
           done
+          recipes=(Formula/*.rb)
+          rows=$(grep -c '^| `' README.md)
+          if [[ "$rows" != "${#recipes[@]}" ]]; then
+            echo "::error file=README.md::README.md has $rows formula rows but Formula/ has ${#recipes[@]} formulae"
+            status=1
+          fi
           exit "$status"
       - if: runner.os == 'Linux'
         run: echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"

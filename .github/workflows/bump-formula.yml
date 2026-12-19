@@ -19,7 +19,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  attestations: read
 
 concurrency:
   group: bump-formula-${{ inputs.formula }}
@@ -106,10 +105,15 @@ jobs:
                   with urllib.request.urlopen(new_url, timeout=60) as resp:
                       data = resp.read()
                   with tempfile.TemporaryDirectory() as tmp:
-                      archive = pathlib.Path(tmp) / new_url.rsplit("/", 1)[1]
+                      archive = pathlib.Path(tmp) / "archive"
                       archive.write_bytes(data)
                       subprocess.run(
-                          ["gh", "attestation", "verify", str(archive), "--owner", "yungSNAT", "--signer-repo", signer_repo],
+                          [
+                              "gh", "attestation", "verify", str(archive),
+                              "--repo", f"yungSNAT/{repo}",
+                              "--signer-repo", signer_repo,
+                              "--source-ref", f"refs/tags/{tag_prefix}{ver}",
+                          ],
                           check=True,
                       )
                   digest = hashlib.sha256(data).hexdigest()

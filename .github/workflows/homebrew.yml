@@ -64,10 +64,10 @@ jobs:
             run=(brew ruby -- "$GITHUB_WORKSPACE/.github/coverage/run.rb")
             brew trust yungsnat/tap
             # Load each target separately so Ruby records its selected archive.
-            brew ruby -- .github/coverage/assets.rb macos arm bigsister hadeshelm laconic-check
-            brew ruby -- .github/coverage/assets.rb macos intel bigsister hadeshelm
-            brew ruby -- .github/coverage/assets.rb linux arm bigsister hadeshelm
-            brew ruby -- .github/coverage/assets.rb linux intel bigsister hadeshelm laconic-check
+            brew ruby -- .github/coverage/assets.rb macos arm bigsister hadeshelm laconic-check reformed-agent
+            brew ruby -- .github/coverage/assets.rb macos intel bigsister hadeshelm reformed-agent
+            brew ruby -- .github/coverage/assets.rb linux arm bigsister hadeshelm reformed-agent
+            brew ruby -- .github/coverage/assets.rb linux intel bigsister hadeshelm laconic-check reformed-agent
           fi
           for recipe in Formula/*.rb; do
             formula="yungsnat/tap/$(basename "$recipe" .rb)"

@@ -24,6 +24,8 @@ Run `brew test yungSNAT/tap/hadeshelm` to check HadesHelm. Replace `hadeshelm` w
 
 The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 5 formulae on macOS and Linux. It checks each supported release archive against its platform and checksum. Codecov measures the Ruby formulae in this tap.
 
+Each day the [bump workflow](.github/workflows/bump-formula.yml) moves every formula that is behind its latest stable release forward in one draft pull request and starts the Homebrew workflow on it.
+
 ## Formulae
 
 | Formula | Version | Repository |

@@ -28,7 +28,7 @@ The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 5
 
 | Formula | Version | Repository |
 | --- | --- | --- |
-| `apollinaire` | 0.8.0 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
+| `apollinaire` | 0.9.0 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
 | `bigsister` | 0.9.0 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
 | `hadeshelm` | 0.4.0 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
 | `laconic-check` | 0.14.0 | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |

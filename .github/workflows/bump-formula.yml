@@ -98,7 +98,7 @@ jobs:
                   old_url = m.group(2)
                   new_url = old_url.replace(
                       f"/{tag_prefix}{old_ver}/", f"/{tag_prefix}{ver}/"
-                  ).replace(f"-{old_ver}-", f"-{ver}-")
+                  ).replace(f"-{old_ver}-", f"-{ver}-").replace(f"-v{old_ver}-", f"-v{ver}-")
                   if new_url == old_url:
                       sys.exit(f"URL did not change on line {i + 1}: {old_url}")
                   if i + 1 >= len(lines) or not re.match(

@@ -8,6 +8,7 @@ on:
         required: true
         type: choice
         options:
+          - apollinaire
           - bigsister
           - hadeshelm
           - laconic-check
@@ -45,6 +46,7 @@ jobs:
 
           REPOS = {
               # Repository, tag prefix and the repository of the workflow that signs its release attestations.
+              "apollinaire": ("ApollinaireASCII", "v", "yungSNAT/ApollinaireASCII"),
               "bigsister": ("BigSister", "v", "ryanduguid/release-policy"),
               "hadeshelm": ("HadesHelm", "v", "ryanduguid/release-policy"),
               "laconic-check": ("Laconic", "laconic-check-v", "yungSNAT/Laconic"),

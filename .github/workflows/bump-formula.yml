@@ -11,6 +11,7 @@ on:
           - bigsister
           - hadeshelm
           - laconic-check
+          - reformed-agent
       version:
         description: Target release version without leading v (for example 0.6.2)
         required: true
@@ -47,6 +48,7 @@ jobs:
               "bigsister": ("BigSister", "v", "ryanduguid/release-policy"),
               "hadeshelm": ("HadesHelm", "v", "ryanduguid/release-policy"),
               "laconic-check": ("Laconic", "laconic-check-v", "yungSNAT/Laconic"),
+              "reformed-agent": ("reformed-agent", "v", "yungSNAT/reformed-agent"),
           }
 
           name = os.environ["FORMULA_NAME"].strip()

@@ -6,6 +6,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # The bump workflow starts this on its branch: its pull request events wait for approval.
+  workflow_dispatch:
 
 permissions:
   contents: read

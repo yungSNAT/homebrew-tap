@@ -22,7 +22,7 @@ brew install yungSNAT/tap/reformed-agent
 
 Run `brew test yungSNAT/tap/hadeshelm` to check HadesHelm. Replace `hadeshelm` with `apollinaire`, `bigsister`, `laconic-check` or `reformed-agent` to check another tool.
 
-The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 5 formulae on macOS and Linux. It checks each supported release archive against its platform and checksum. Codecov measures the Ruby formulae in this tap.
+The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 5 formulae on macOS and Linux, and lints and audits the repository's workflows with `actionlint` and `zizmor`. It checks each supported release archive against its platform and checksum. Codecov measures the Ruby formulae in this tap.
 
 Each day the [bump workflow](.github/workflows/bump-formula.yml) moves every formula that is behind its latest stable release forward in one draft pull request and starts the Homebrew workflow on it.
 

@@ -1,20 +1,20 @@
 class LaconicCheck < Formula
   desc "Flags Australian English and house-style candidates in Markdown prose"
   homepage "https://github.com/yungSNAT/Laconic"
-  version "0.14.0"
+  version "0.14.1"
   license "Apache-2.0"
 
   on_macos do
     on_arm do
-      url "https://github.com/yungSNAT/Laconic/releases/download/laconic-check-v0.14.0/laconic-check-aarch64-apple-darwin.tar.gz"
-      sha256 "0b23137617edeef0bfe975082fd0ae9bbb949a090b2fc593b53c5989a1a8120d"
+      url "https://github.com/yungSNAT/Laconic/releases/download/laconic-check-v0.14.1/laconic-check-aarch64-apple-darwin.tar.gz"
+      sha256 "182cb7524e3237083a5e6168bf3e4c8c03da2b2a5bfbc6754d98885c1352b6d8"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/yungSNAT/Laconic/releases/download/laconic-check-v0.14.0/laconic-check-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "cb0fb4ecb82afbbc541110d6735ea324c1c15ac94930297cf80068638e83fbe5"
+      url "https://github.com/yungSNAT/Laconic/releases/download/laconic-check-v0.14.1/laconic-check-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "2d4394370329cff1db0b26e612a9a0fe3811b66991a594e730967755121655b1"
     end
   end
 

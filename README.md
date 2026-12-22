@@ -1,6 +1,6 @@
 # homebrew-tap
 
-[![Homebrew](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml/badge.svg?branch=main)](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml) [![Codecov](https://codecov.io/gh/yungSNAT/homebrew-tap/branch/main/graph/badge.svg)](https://app.codecov.io/gh/yungSNAT/homebrew-tap) [![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
+[Homebrew](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml) · [Codecov](https://app.codecov.io/gh/yungSNAT/homebrew-tap) · [![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
 
 Install Apollinaire, BigSister, HadesHelm, Laconic (`laconic-check`) and Reformed Agent on macOS or Linux with [Homebrew](https://brew.sh/).
 

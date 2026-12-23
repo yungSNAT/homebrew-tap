@@ -1,28 +1,28 @@
 class ReformedAgent < Formula
   desc "Rust port of Hermes Agent, an autonomous AI agent with no Python or Node.js runtime"
   homepage "https://github.com/yungSNAT/reformed-agent"
-  version "0.25.2"
+  version "0.25.4"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.2/reformed-agent-macos-aarch64.tar.gz"
-      sha256 "e0b2ac808d3d3af1df1eb9a1f551685b63b5cbb8c5d948ed83b0499145eeb769"
+      url "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.4/reformed-agent-macos-aarch64.tar.gz"
+      sha256 "2a10d1db2adfa1a193334141008557b77653bf4357e8cf95a0a8edf174dbdc6e"
     end
     on_intel do
-      url "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.2/reformed-agent-macos-x86_64.tar.gz"
-      sha256 "e5d3819a148d408305c6b1a0777f84f06b8a849e926bca6142aec9b5d4e8315a"
+      url "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.4/reformed-agent-macos-x86_64.tar.gz"
+      sha256 "e464a9b4ae0aaff45966ad20eddd79fea5ea86567489e86030ea686552f216b8"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.2/reformed-agent-linux-aarch64-musl.tar.gz"
-      sha256 "c060db699d5a106c556adfc46165f57da19f20fcf66cec3ee3ff300c16f8b683"
+      url "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.4/reformed-agent-linux-aarch64-musl.tar.gz"
+      sha256 "5631eedf43f2aa197ce2294abd8d0f69f2625cbd02804032eee72ade9771d2d5"
     end
     on_intel do
-      url "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.2/reformed-agent-linux-x86_64-musl.tar.gz"
-      sha256 "db0a03146541d009ccd32724438021c7bc2a325058a66d57baacf3410136d1cb"
+      url "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.4/reformed-agent-linux-x86_64-musl.tar.gz"
+      sha256 "e6def278af875c3500facfacbe21fb3471f37548ff7beaafce9826af7b6fd1c8"
     end
   end
 

@@ -34,4 +34,4 @@ Each day the [bump workflow](.github/workflows/bump-formula.yml) moves every for
 | `bigsister` | 0.12.0 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
 | `hadeshelm` | 0.6.1 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
 | `laconic-check` | 0.15.0 | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |
-| `reformed-agent` | 0.25.4 | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |
+| `reformed-agent` | 0.25.6 | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |

@@ -30,7 +30,7 @@ Each day the [bump workflow](.github/workflows/bump-formula.yml) moves every for
 
 | Formula | Version | Repository |
 | --- | --- | --- |
-| `apollinaire` | 0.12.0 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
+| `apollinaire` | 0.12.1 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
 | `bigsister` | 0.13.0 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
 | `hadeshelm` | 0.6.2 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
 | `laconic-check` | 0.15.1 | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |

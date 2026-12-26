@@ -9,8 +9,7 @@ cpu = arch == :arm ? "aarch64" : "x86_64"
 Homebrew::SimulateSystem.with(os: os, arch: arch) do
   ARGV.each do |name|
     resource = Formulary.factory("yungsnat/tap/#{name}").resource
-    abi = name == "alcuin" ? "gnu" : "musl"
-    platform = os == :macos ? "apple-darwin" : "unknown-linux-#{abi}"
+    platform = os == :macos ? "apple-darwin" : "unknown-linux-musl"
     # Reformed Agent names its archives by OS and CPU, without a Rust target triple.
     suffix = if name == "reformed-agent"
       "-#{os == :macos ? "macos" : "linux"}-#{cpu}#{"-musl" if os == :linux}.tar.gz"

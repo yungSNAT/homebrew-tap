@@ -10,9 +10,11 @@ Homebrew::SimulateSystem.with(os: os, arch: arch) do
   ARGV.each do |name|
     resource = Formulary.factory("yungsnat/tap/#{name}").resource
     platform = os == :macos ? "apple-darwin" : "unknown-linux-musl"
-    # Reformed Agent names its archives by OS and CPU, without a Rust target triple.
+    # Reformed Agent and PdfCraft CLI do not use a Rust target triple; PdfCraft CLI ships a universal macOS zip.
     suffix = if name == "reformed-agent"
       "-#{os == :macos ? "macos" : "linux"}-#{cpu}#{"-musl" if os == :linux}.tar.gz"
+    elsif name == "pdfcraft-cli"
+      os == :macos ? "-macos-universal.zip" : "-linux-#{cpu}.tar.gz"
     else
       "-#{cpu}-#{platform}.tar.gz"
     end

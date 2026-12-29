@@ -2,13 +2,13 @@
 
 [![Homebrew](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml/badge.svg?branch=main)](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml) [![Codecov](https://codecov.io/gh/yungSNAT/homebrew-tap/branch/main/graph/badge.svg)](https://app.codecov.io/gh/yungSNAT/homebrew-tap) [![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
 
-Install Apollinaire, BigSister, HadesHelm, Laconic (`laconic-check`), PdfCraft CLI (`pdfcraft-cli`) and Reformed Agent on macOS or Linux with [Homebrew](https://brew.sh/).
+Install Apollinaire, BigSister, HadesHelm, Laconic (`laconic-check`), PdfCraft CLI (`pdfcraft-cli`) and Reformed Agent on macOS or Linux with [Homebrew](https://brew.sh/). On [Windows](#install-on-windows), use Scoop to install any of these tools except PdfCraft CLI.
 
-## Install
+## Install on macOS or Linux
 
 Run the command for the tool you want. Homebrew adds this tap automatically.
 
-On macOS, `laconic-check` requires Apple silicon. Apollinaire, BigSister, HadesHelm, PdfCraft CLI and Reformed Agent also support Intel Macs. On Linux, Apollinaire, BigSister, HadesHelm, PdfCraft CLI and Reformed Agent have x86-64 and Arm64 builds; `laconic-check` has x86-64 builds.
+On macOS, `laconic-check` requires Apple silicon. Apollinaire, BigSister, HadesHelm, PdfCraft CLI and Reformed Agent also support Intel Macs. On Linux, Apollinaire, BigSister, HadesHelm, PdfCraft CLI and Reformed Agent have x86-64 and Arm64 builds. The `laconic-check` package supports x86-64.
 
 ```sh
 brew install yungSNAT/tap/apollinaire
@@ -19,13 +19,39 @@ brew install yungSNAT/tap/pdfcraft-cli
 brew install yungSNAT/tap/reformed-agent
 ```
 
-## Check an installation
+## Install on Windows
+
+With [Scoop](https://scoop.sh/) and Git installed, add the bucket once in PowerShell. This example installs HadesHelm and checks its version.
+
+```powershell
+scoop bucket add yungsnat https://github.com/yungSNAT/homebrew-tap.git
+scoop install yungsnat/hadeshelm
+hadeshelm --version
+```
+
+Replace `hadeshelm` in the install command with any of the other packages below.
+
+| Package | Windows builds | Command |
+| --- | --- | --- |
+| apollinaire | x64, Arm64 | `apollinaire` |
+| bigsister | x64, Arm64 | `bigsister` |
+| hadeshelm | x64, Arm64 | `hadeshelm` |
+| laconic-check | x64 | `laconic-check` |
+| reformed-agent | x64, Arm64, x86 | `reformed` |
+
+PdfCraft CLI has no Windows archive. The Windows ZIP files contain the desktop app.
+
+## Check a Homebrew installation
 
 Run `brew test yungSNAT/tap/hadeshelm` to check HadesHelm. Replace `hadeshelm` with `apollinaire`, `bigsister`, `laconic-check`, `pdfcraft-cli` or `reformed-agent` to check another tool.
 
-The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 6 formulae on macOS and Linux, and lints and audits the repository's workflows with `actionlint` and `zizmor`. It checks each supported release archive against its platform and checksum. Codecov measures the Ruby formulae in this tap.
+## Verify releases
 
-Each day the [bump workflow](.github/workflows/bump-formula.yml) moves every formula that is behind its latest stable release forward in one draft pull request and starts the Homebrew workflow on it.
+Run `python tools/releases.py` from the repository root with Python 3.11 or later and an authenticated [GitHub CLI](https://cli.github.com/). It compares the formulae and Scoop manifests with immutable stable releases without changing files. It reports newer versions, missing builds and checksum mismatches.
+
+The [Homebrew workflow](.github/workflows/homebrew.yml) installs and tests all 6 formulae on macOS and Linux. On Windows it verifies the archives and runs the packaged commands without installing them. Codecov measures the formulae and the release checks.
+
+The [daily update](.github/workflows/bump-formula.yml) verifies each new archive against the published checksum, release digest and build attestation before proposing one draft pull request for both package managers.
 
 ## Formulae
 

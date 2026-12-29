@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   bump:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -34,10 +35,10 @@ jobs:
         id: branch
         run: |
           open=$(gh pr list --base "$BASE" --state open --json number,headRefName,isCrossRepository,author \
-            --jq '[.[] | select((.isCrossRepository | not) and .author.login == "app/github-actions" and (.headRefName | startswith("bump/")))][0] // empty | "\(.number) \(.headRefName)"')
+            --jq '[.[] | select((.isCrossRepository | not) and .author.login == "app/github-actions" and (.headRefName | test("^(ryan/bump-|bump/)formulae-[0-9]+$")))][0] // empty | "\(.number) \(.headRefName)"')
           if [ -n "$open" ]; then
             read -r number branch <<<"$open"
-            if ! [[ "$branch" =~ ^bump/[A-Za-z0-9._-]+$ ]]; then
+            if ! [[ "$branch" =~ ^(ryan/bump-|bump/)formulae-[0-9]+$ ]]; then
               echo "::error::unexpected bump branch name" >&2
               exit 1
             fi
@@ -45,177 +46,17 @@ jobs:
             git checkout -b "$branch" "origin/$branch"
             echo "number=$number" >> "$GITHUB_OUTPUT"
           else
-            branch="bump/formulae-$GITHUB_RUN_ID"
+            branch="ryan/bump-formulae-$GITHUB_RUN_ID"
             git checkout -b "$branch"
           fi
           echo "name=$branch" >> "$GITHUB_OUTPUT"
 
-      - name: Update formulae that are behind their latest release
+      - name: Check stable releases and update the formulae and bucket together
         id: update
+        shell: bash
         run: |
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, urllib.error, urllib.request
-
-          REPOS = {
-              # Repository, tag prefix and the repository of the workflow that signs its release attestations.
-              "apollinaire": ("ApollinaireASCII", "v", "yungSNAT/ApollinaireASCII"),
-              "bigsister": ("BigSister", "v", "ryanduguid/release-policy"),
-              "hadeshelm": ("HadesHelm", "v", "ryanduguid/release-policy"),
-              "laconic-check": ("Laconic", "laconic-check-v", "yungSNAT/Laconic"),
-              "pdfcraft-cli": ("PlutarchPages", "v", "yungSNAT/PlutarchPages"),
-              "reformed-agent": ("reformed-agent", "v", "yungSNAT/reformed-agent"),
-          }
-
-          def stable(ver):
-              m = re.fullmatch(r"([0-9]+)\.([0-9]+)\.([0-9]+)", ver)
-              return tuple(map(int, m.groups())) if m else None
-
-          def version_of(text, where):
-              m = re.search(r'^  version "([^"]+)"$', text, flags=re.M)
-              if not m or not stable(m.group(1)):
-                  sys.exit(f"expected one stable version line in {where}")
-              return m.group(1)
-
-          def latest(repo, prefix):
-              # Tag names are untrusted text: only an exact prefix and X.Y.Z is accepted.
-              out = subprocess.run(
-                  ["gh", "api", f"repos/yungSNAT/{repo}/releases?per_page=100"],
-                  check=True, capture_output=True, text=True,
-              ).stdout
-              found = [
-                  r["tag_name"][len(prefix):]
-                  for r in json.loads(out)
-                  if not r["draft"] and not r["prerelease"] and r["tag_name"].startswith(prefix)
-                  and stable(r["tag_name"][len(prefix):])
-              ]
-              if not found:
-                  sys.exit(f"no stable release found for yungSNAT/{repo}")
-              return max(found, key=stable)
-
-          def fetch(url, timeout=60):
-              with urllib.request.urlopen(url, timeout=timeout) as resp:
-                  return resp.read()
-
-          def published_sha(release_url, asset):
-              # Take the checksum from the release's own checksum file.
-              for name in (f"{asset}.sha256", "SHA256SUMS", "SHA256SUMS.txt"):
-                  try:
-                      text = fetch(f"{release_url}/{name}", 30).decode("utf-8")
-                  except urllib.error.HTTPError as exc:
-                      if exc.code == 404:
-                          continue
-                      raise
-                  for line in text.splitlines():
-                      fields = line.split()
-                      if (len(fields) == 2 and fields[1].lstrip("*") == asset) or (
-                          len(fields) == 1 and name.endswith(".sha256")
-                      ):
-                          sha = fields[0].lower()
-                          if not re.fullmatch(r"[0-9a-f]{64}", sha):
-                              sys.exit(f"invalid checksum for {asset} in {name}: {sha!r}")
-                          return sha
-              sys.exit(f"no published checksum for {asset} in {release_url}")
-
-          readme = pathlib.Path("README.md")
-          bumped = []
-          for name, (repo, prefix, signer_repo) in REPOS.items():
-              path = pathlib.Path("Formula") / f"{name}.rb"
-              text = path.read_text(encoding="utf-8")
-              old_ver = version_of(text, path)
-              ver = latest(repo, prefix)
-              if stable(ver) <= stable(old_ver):
-                  print(f"{name} {old_ver} is current")
-                  continue
-
-              lines = text.splitlines(keepends=True)
-              out = []
-              updated_urls = 0
-              i = 0
-              url_re = re.compile(
-                  rf'^(\s*url\s+")(https://github\.com/yungSNAT/{re.escape(repo)}/releases/download/{re.escape(prefix)}{re.escape(old_ver)}/[^"]+)(".*)$'
-              )
-              while i < len(lines):
-                  line = lines[i]
-                  if re.match(r'^\s*version\s+"[^"]+"', line):
-                      out.append(re.sub(r'version\s+"[^"]+"', f'version "{ver}"', line, count=1))
-                      i += 1
-                      continue
-
-                  if re.match(r'^\s*url\s+"', line):
-                      m = url_re.match(line)
-                      if not m:
-                          sys.exit(f"unexpected url line {i + 1} in {path}: {line.strip()}")
-                      old_url = m.group(2)
-                      new_url = old_url.replace(
-                          f"/{prefix}{old_ver}/", f"/{prefix}{ver}/"
-                      ).replace(f"-{old_ver}-", f"-{ver}-").replace(f"-v{old_ver}-", f"-v{ver}-")
-                      if i + 1 >= len(lines) or not re.match(
-                          r'^\s*sha256\s+"[0-9a-f]{64}"', lines[i + 1]
-                      ):
-                          sys.exit(f"expected sha256 line immediately after url on line {i + 1} in {path}")
-
-                      release_url, asset = new_url.rsplit("/", 1)
-                      expected = published_sha(release_url, asset)
-                      data = fetch(new_url)
-                      digest = hashlib.sha256(data).hexdigest()
-                      if digest != expected:
-                          sys.exit(f"checksum mismatch for {new_url}: computed {digest}, release says {expected}")
-                      with tempfile.TemporaryDirectory() as tmp:
-                          archive = pathlib.Path(tmp) / "archive"
-                          archive.write_bytes(data)
-                          subprocess.run(
-                              [
-                                  "gh", "attestation", "verify", str(archive),
-                                  "--repo", f"yungSNAT/{repo}",
-                                  "--signer-repo", signer_repo,
-                                  "--source-ref", f"refs/tags/{prefix}{ver}",
-                              ],
-                              check=True,
-                          )
-
-                      out.append(f"{m.group(1)}{new_url}{m.group(3)}\n")
-                      out.append(re.sub(r'sha256\s+"[0-9a-f]{64}"', f'sha256 "{expected}"', lines[i + 1], count=1))
-                      updated_urls += 1
-                      i += 2
-                      continue
-
-                  out.append(line)
-                  i += 1
-
-              if updated_urls == 0:
-                  sys.exit(f"no release URLs updated in {path}")
-              path.write_text("".join(out), encoding="utf-8")
-
-              table, rows = re.subn(
-                  rf"^(\| `{re.escape(name)}` \| )[^ |]+( \|)",
-                  rf"\g<1>{ver}\g<2>",
-                  readme.read_text(encoding="utf-8"),
-                  flags=re.M,
-              )
-              if rows != 1:
-                  sys.exit(f"expected one README.md row for {name}, found {rows}")
-              readme.write_text(table, encoding="utf-8")
-              bumped.append((name, ver))
-              print(f"Updated {path} from {old_ver} to {ver} ({updated_urls} archives verified)")
-
-          def subject(pairs):
-              if len(pairs) == 1:
-                  return f"chore({pairs[0][0]}): bump to v{pairs[0][1]}"
-              return "chore(formula): bump " + ", ".join(f"{n} to v{v}" for n, v in pairs)
-
-          if bumped:
-              # The title covers every bump on the branch, not only this run's.
-              base_sha = os.environ["GITHUB_SHA"]
-              total = []
-              for name in REPOS:
-                  path = f"Formula/{name}.rb"
-                  base = subprocess.run(["git", "show", f"{base_sha}:{path}"], check=True, capture_output=True, text=True).stdout
-                  ver = version_of(pathlib.Path(path).read_text(encoding="utf-8"), path)
-                  if ver != version_of(base, path):
-                      total.append((name, ver))
-              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
-                  fh.write(f"commit={subject(bumped)}\ntitle={subject(total)}\n")
-          PY
+          # Run only the verifier from the trusted base, even when continuing a draft.
+          git show "$GITHUB_SHA:tools/releases.py" | python3 -I - --bump
 
       - name: Push the bump and start its checks
         if: steps.update.outputs.commit != ''
@@ -227,7 +68,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula README.md
+          git add Formula bucket README.md
           git commit -m "$COMMIT"
           git push origin "HEAD:refs/heads/$BRANCH"
           if [ -n "$NUMBER" ]; then
@@ -237,7 +78,7 @@ jobs:
               --base "$BASE" \
               --head "$BRANCH" \
               --title "$TITLE" \
-              --body "Moves each formula that is behind to its product's latest stable release. Each SHA-256 checksum comes from the release's own checksum file, matches the downloaded archive and has a verified build attestation."
+              --body "Updates Homebrew and Scoop together. Each archive matches its published SHA-256 checksum and release digest and has a verified build attestation."
           fi
           # Pull request events from this workflow's token wait for approval, but a
           # workflow_dispatch event does not, so start the install checks directly.

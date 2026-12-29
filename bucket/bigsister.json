@@ -1,0 +1,17 @@
+{
+    "version": "0.14.0",
+    "description": "Find where your coding agent's tokens go, from its own transcripts",
+    "homepage": "https://github.com/yungSNAT/BigSister",
+    "license": "Apache-2.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/yungSNAT/BigSister/releases/download/v0.14.0/bigsister-0.14.0-x86_64-pc-windows-msvc.zip",
+            "hash": "e98b459dcbc8068a12197633e003cda9ef49648128bbe0b515f0a35831409b65"
+        },
+        "arm64": {
+            "url": "https://github.com/yungSNAT/BigSister/releases/download/v0.14.0/bigsister-0.14.0-aarch64-pc-windows-msvc.zip",
+            "hash": "a442a38ed0d3de46324fcfb30c7dc90ff3e1aef6436ea4109ea7e1b7aec546e7"
+        }
+    },
+    "bin": "bigsister.exe"
+}

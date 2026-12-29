@@ -23,6 +23,7 @@ class LaconicCheck < Formula
   end
 
   test do
+    assert_match version.to_s, shell_output("#{bin}/laconic-check --version")
     assert_match "us-spelling", pipe_output("#{bin}/laconic-check lint -", "The color.\n", 1)
   end
 end

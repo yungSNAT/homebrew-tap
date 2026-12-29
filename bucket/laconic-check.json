@@ -1,0 +1,13 @@
+{
+    "version": "0.15.2",
+    "description": "Flags Australian English and house-style candidates in Markdown prose",
+    "homepage": "https://github.com/yungSNAT/Laconic",
+    "license": "Apache-2.0",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/yungSNAT/Laconic/releases/download/laconic-check-v0.15.2/laconic-check-x86_64-pc-windows-msvc.zip",
+            "hash": "19a82a9ca690fe9a9e36ef3065564252d6597379380791694909753f6a7c711a"
+        }
+    },
+    "bin": "laconic-check.exe"
+}

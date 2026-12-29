@@ -57,7 +57,7 @@ The [daily update](.github/workflows/bump-formula.yml) verifies each new archive
 
 | Formula | Version | Repository |
 | --- | --- | --- |
-| `apollinaire` | 0.17.0 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
+| `apollinaire` | 0.18.0 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
 | `bigsister` | 0.14.0 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
 | `hadeshelm` | 0.6.3 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
 | `laconic-check` | 0.15.2 | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |

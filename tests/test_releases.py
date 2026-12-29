@@ -6,7 +6,7 @@ import json
 import os
 import runpy
 import shutil
-import subprocess
+import subprocess  # nosec B404 - simulate a failed attestation without running a process.
 import tempfile
 import unittest
 from contextlib import chdir, redirect_stdout
@@ -48,13 +48,13 @@ class TapTest(unittest.TestCase):
             tag = pairs[0][0].split("/")[-2]
             files = [asset(url.split("/")[-1], sha) for url, sha in pairs]
             self.rows[repo] = [release(tag, files)]
-        self.enterContext(patch.dict(os.environ, GITHUB_OUTPUT="out", GITHUB_SHA="base", SystemRoot="test"))
+        self.enterContext(patch.dict(os.environ, GITHUB_OUTPUT="out", GITHUB_SHA="b" * 40, SystemRoot="test"))
         self.enterContext(patch("sys.argv", ["releases.py", "--bump"]))
         self.enterContext(patch.object(tap, "command", side_effect=self.command))
 
     def command(self, *args):
         if args[:2] == ("git", "show"):
-            return self.base[args[2].removeprefix("base:")]
+            return self.base[args[2].removeprefix("b" * 40 + ":")]
         self.assertEqual(args[:2], ("gh", "api"))
         rows = self.rows[args[2].split("/")[2]]
         pages = [rows[i:i + 100] for i in range(0, len(rows), 100)] or [[]]
@@ -102,6 +102,14 @@ class TapTest(unittest.TestCase):
             tap.main()
             self.assertEqual(download.call_count, 9)
             self.assertEqual(sum("ApollinaireASCII" in call.args[0] for call in download.call_args_list), 6)
+
+    def test_requires_a_full_commit_for_the_trusted_base(self):
+        self.add_release(APP)
+        with (patch.dict(os.environ, GITHUB_SHA="main"), patch.object(tap, "verify_upgrade") as verify,
+              self.assertRaisesRegex(ValueError, "commit")):
+            tap.main()
+        verify.assert_not_called()
+        self.assertFalse(Path("out").exists())
 
     def test_draft_catching_up_to_base_does_not_propose_an_empty_bump(self):
         self.add_release(APP)
@@ -242,14 +250,27 @@ class ArchiveTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "did not report"):
                     tap.check_windows(archive, {"extract_dir": "package"}, "tool.exe", "1.2.3", "64bit")
                 tap.check_windows(archive, {"extract_dir": "package"}, "tool.exe", "1.2.30", "64bit")
+                self.assertFalse(run.call_args.kwargs["shell"])
                 self.assertNotIn("GH_TOKEN", run.call_args.kwargs["env"])
                 self.assertEqual(run.call_args.kwargs["env"]["USERPROFILE"], tmp)
 
+    def test_rejects_tools_from_the_checkout_or_batch_files(self):
+        with patch("subprocess.run") as run, patch("shutil.which") as which:
+            for tool in (None, "gh", str(Path.cwd() / "gh.exe"), str(ROOT.parent / "gh.cmd")):
+                which.return_value = tool
+                with self.subTest(path=tool), self.assertRaisesRegex(ValueError, "trusted"):
+                    tap.command("gh", "api")
+            with self.assertRaisesRegex(ValueError, "tool"):
+                tap.command("other", "api")
+            run.assert_not_called()
+
     def test_cli_reports_missing_files_without_contacting_github(self):
-        with patch("subprocess.run") as run:
+        gh = str(ROOT.parent / "bin" / "gh.exe")
+        with patch("subprocess.run") as run, patch("shutil.which", return_value=gh):
             run.return_value.stdout = "output"
             self.assertEqual(tap.command("gh", "api"), "output")
-            run.assert_called_once_with(("gh", "api"), check=True, capture_output=True, encoding="utf-8")
+            run.assert_called_once_with([gh, "api"], check=True, capture_output=True,
+                                        encoding="utf-8", shell=False, timeout=180)
         with (tempfile.TemporaryDirectory() as tmp, chdir(tmp), patch("sys.argv", ["releases.py"]),
               self.assertRaisesRegex(ValueError, "inventory")):
             runpy.run_path(str(ROOT / "tools/releases.py"), run_name="__main__")

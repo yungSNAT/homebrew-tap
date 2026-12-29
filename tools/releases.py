@@ -6,7 +6,8 @@ import json
 import os
 import posixpath
 import re
-import subprocess
+import shutil
+import subprocess  # nosec B404 - the tap needs the signed release tools and native version probes.
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile
@@ -24,8 +25,16 @@ VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 PAIR = re.compile(r'^ +url "([^"]+)"\n +sha256 "([a-f0-9]{64})"$', re.MULTILINE)
 
 
-def command(*args):
-    return subprocess.run(args, check=True, capture_output=True, encoding="utf-8").stdout
+def command(tool, *args):
+    if tool not in ("gh", "git"):
+        raise ValueError(f"unexpected tool: {tool}")
+    path = Path(shutil.which(tool) or ".")
+    if (not path.is_absolute() or path.resolve().is_relative_to(Path.cwd())
+            or path.suffix.lower() in {".bat", ".cmd"}):
+        raise ValueError(f"no trusted {tool} executable outside the checkout")
+    # Fixed tools and separate arguments only. Never let Windows search the checkout.
+    return subprocess.run([str(path), *args], check=True, capture_output=True,  # nosec B603
+                          encoding="utf-8", shell=False, timeout=180).stdout
 
 
 def version(text):
@@ -142,8 +151,9 @@ def check_windows(archive, entry, binary, ver, arch):
     # The executable needs neither the workflow token nor the checkout as its working directory.
     profile = dict.fromkeys(("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"), str(exe.parent))
     profile["SystemRoot"] = os.environ["SystemRoot"]
-    result = subprocess.run([str(exe), "--version"], check=True, text=True, capture_output=True,
-                            timeout=30, cwd=exe.parent, env=profile)
+    # Only the attested PE above runs, with a fixed argument in a fresh profile.
+    result = subprocess.run([str(exe), "--version"], check=True, text=True, capture_output=True,  # nosec B603
+                            shell=False, timeout=30, cwd=exe.parent, env=profile)
     if result.stdout.strip().split()[-1:] != [ver]:
         raise ValueError(f"{binary} did not report {ver}")
     print(f"{archive.name}: {result.stdout.strip()}")
@@ -224,13 +234,16 @@ def verify_upgrade(name, ver, release):
 
 
 def write_bump(changes, readme, selected):
+    source = os.environ["GITHUB_SHA"]
+    if not re.fullmatch(r"[a-f0-9]{40}", source):
+        raise ValueError("the trusted base must be a full commit ID")
     bumped, total = [], []
     for name in REPOS:
         path = Path("Formula", name + ".rb")
         ver = version(changes.get(path, path.read_text(encoding="utf-8")))
         if path in changes:
             bumped.append((name, ver))
-        base = version(command("git", "show", f"{os.environ['GITHUB_SHA']}:{path.as_posix()}"))
+        base = version(command("git", "show", f"{source}:{path.as_posix()}"))
         if parts(ver) < parts(base):
             raise ValueError(f"refusing to downgrade {name} from {base} to {ver}")
         # Verify new downloads and earlier upgrades carried over by the draft.

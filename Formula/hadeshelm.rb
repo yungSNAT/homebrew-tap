@@ -31,6 +31,6 @@ class Hadeshelm < Formula
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/hadeshelm --version")
+    assert_includes shell_output("#{bin}/hadeshelm --version").split, version.to_s
   end
 end

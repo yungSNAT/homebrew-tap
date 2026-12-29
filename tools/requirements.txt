@@ -1,0 +1,2 @@
+# Coverage on the Ubuntu 24.04 runner (CPython 3.12, x86-64).
+coverage==7.18.1 --hash=sha256:a7932ac79214a137152d1512cf39c428d84be0c9310bbef7a1f9e52a4a05d049

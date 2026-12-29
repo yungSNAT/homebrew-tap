@@ -25,6 +25,6 @@ class PdfcraftCli < Formula
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/pdfcraft-cli --version")
+    assert_includes shell_output("#{bin}/pdfcraft-cli --version").split, version.to_s
   end
 end

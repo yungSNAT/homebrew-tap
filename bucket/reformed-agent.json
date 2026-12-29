@@ -1,0 +1,21 @@
+{
+    "version": "0.25.10",
+    "description": "Run an autonomous coding agent from the command line",
+    "homepage": "https://github.com/yungSNAT/reformed-agent",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.10/reformed-agent-windows-x86_64.zip",
+            "hash": "c468e04b2ddd4caff7e0bdf00ea40b0bcf451c1a78fbdfcbace6a14c8b7c7057"
+        },
+        "arm64": {
+            "url": "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.10/reformed-agent-windows-aarch64.zip",
+            "hash": "e06bf1e157dfddd4fa2fa115cc2dbe291db2377d399553a884bcb227ff840b47"
+        },
+        "32bit": {
+            "url": "https://github.com/yungSNAT/reformed-agent/releases/download/v0.25.10/reformed-agent-windows-i686.zip",
+            "hash": "6c0c4a8df70cbd82efd5444cd3ea56a724170262e9850e1dacde72fb9b95bac7"
+        }
+    },
+    "bin": "reformed.exe"
+}

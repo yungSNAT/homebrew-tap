@@ -31,9 +31,9 @@ Each day the [bump workflow](.github/workflows/bump-formula.yml) moves every for
 
 | Formula | Version | Repository |
 | --- | --- | --- |
-| `apollinaire` | 0.15.0 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
+| `apollinaire` | 0.16.0 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
 | `bigsister` | 0.14.0 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
-| `hadeshelm` | 0.6.2 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
+| `hadeshelm` | 0.6.3 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
 | `laconic-check` | 0.15.2 | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |
 | `pdfcraft-cli` | 0.24.6 | [yungSNAT/PlutarchPages](https://github.com/yungSNAT/PlutarchPages) |
-| `reformed-agent` | 0.25.9 | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |
+| `reformed-agent` | 0.25.10 | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |

@@ -25,7 +25,7 @@ PAIR = re.compile(r'^ +url "([^"]+)"\n +sha256 "([a-f0-9]{64})"$', re.MULTILINE)
 
 
 def command(*args):
-    return subprocess.run(args, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(args, check=True, capture_output=True, encoding="utf-8").stdout
 
 
 def version(text):
@@ -36,10 +36,10 @@ def version(text):
 
 
 def releases(repo, prefix):
-    rows = json.loads(command("gh", "api", f"repos/{repo}/releases?per_page=100"))
+    pages = json.loads(command("gh", "api", f"repos/{repo}/releases?per_page=100", "--paginate", "--slurp"))
     stable = {
         row["tag_name"][len(prefix):]: row
-        for row in rows
+        for page in pages for row in page
         if not row["draft"] and not row["prerelease"]
         and re.fullmatch(prefix + VERSION, row["tag_name"])
     }
@@ -127,11 +127,18 @@ def download(repo, release, url, digest, folder):
     return archive
 
 
-def check_windows(archive, entry, binary, ver):
+def check_windows(archive, entry, binary, ver, arch):
     member = posixpath.join(entry.get("extract_dir", ""), binary)
     exe = archive.parent / binary
     with ZipFile(archive) as package:
-        exe.write_bytes(package.read(member))
+        image = package.read(member)
+    # Windows can emulate other architectures. A successful launch alone is insufficient.
+    offset = int.from_bytes(image[60:64], "little")
+    machine = {"64bit": 0x8664, "32bit": 0x14C, "arm64": 0xAA64}[arch]
+    if (not image.startswith(b"MZ") or offset < 64 or image[offset:offset + 4] != b"PE\0\0"
+            or image[offset + 4:offset + 6] != machine.to_bytes(2, "little")):
+        raise ValueError(f"{binary}: expected {arch} PE executable")
+    exe.write_bytes(image)
     # The executable needs neither the workflow token nor the checkout as its working directory.
     profile = dict.fromkeys(("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"), str(exe.parent))
     profile["SystemRoot"] = os.environ["SystemRoot"]
@@ -155,7 +162,7 @@ def check_bucket(bucket, repo, release, ver, win, windows):
             entry = win[arch]
             with tempfile.TemporaryDirectory() as tmp:
                 archive = download(repo, release, entry["url"], entry["hash"], Path(tmp))
-                check_windows(archive, entry, binary, ver)
+                check_windows(archive, entry, binary, ver, arch)
     return data
 
 
@@ -180,14 +187,11 @@ def check(name, readme, *, bump, windows):
         data = check_bucket(bucket, repo, known[old], old, win, windows)
     print(f"{name} {known[old]['tag_name']}: {len(pairs)} Homebrew and {len(win)} Windows archives match")
     if latest == old:
-        return readme, {}
+        return readme, {}, known[old]
     print(f"{name}: newer stable release {latest} available")
     new_pairs, new_win = manifest(name, latest, known[latest])
     if not bump:
-        return readme, {}
-    with tempfile.TemporaryDirectory() as tmp:
-        for url, digest in new_pairs + [(entry["url"], entry["hash"]) for entry in new_win.values()]:
-            download(repo, known[latest], url, digest, Path(tmp))
+        return readme, {}, known[old]
     text = text.replace(f'version "{old}"', f'version "{latest}"', 1)
     replacements = iter(new_pairs)
 
@@ -203,7 +207,7 @@ def check(name, readme, *, bump, windows):
     if win:
         data.update(version=latest, architecture=new_win)
         changes[bucket] = json.dumps(data, indent=4) + "\n"
-    return readme.replace(row, f"| `{name}` | {latest} |"), changes
+    return readme.replace(row, f"| `{name}` | {latest} |"), changes, known[latest]
 
 
 def subject(pairs):
@@ -212,7 +216,14 @@ def subject(pairs):
     return "chore(formula): bump " + ", ".join(f"{n} to v{v}" for n, v in pairs)
 
 
-def write_bump(changes, readme):
+def verify_upgrade(name, ver, release):
+    brew, win = manifest(name, ver, release)
+    with tempfile.TemporaryDirectory() as tmp:
+        for url, digest in brew + [(v["url"], v["hash"]) for v in win.values()]:
+            download(f"yungSNAT/{REPOS[name]}", release, url, digest, Path(tmp))
+
+
+def write_bump(changes, readme, selected):
     bumped, total = [], []
     for name in REPOS:
         path = Path("Formula", name + ".rb")
@@ -223,6 +234,8 @@ def write_bump(changes, readme):
         if parts(ver) < parts(base):
             raise ValueError(f"refusing to downgrade {name} from {base} to {ver}")
         if ver != base:
+            # A continued draft may already contain upgrades from an earlier run.
+            verify_upgrade(name, ver, selected[name])
             total.append((name, ver))
     for path, content in {**changes, Path("README.md"): readme}.items():
         path.write_text(content, encoding="utf-8", newline="\n")
@@ -243,17 +256,17 @@ def main():
             or {p.stem for p in paths if p.suffix == ".json"} != set(REPOS) - {"pdfcraft-cli"}):
         raise ValueError("unexpected formula or bucket inventory")
     readme = paths[0].read_text(encoding="utf-8")
-    changes, errors = {}, []
+    changes, errors, selected = {}, [], {}
     for name in REPOS:
         try:
-            readme, files = check(name, readme, bump=args.bump, windows=args.windows)
+            readme, files, selected[name] = check(name, readme, bump=args.bump, windows=args.windows)
             changes.update(files)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             errors.append(f"{name}: {exc}")
     if errors:
         raise SystemExit("\n".join(errors))
     if changes:
-        write_bump(changes, readme)
+        write_bump(changes, readme, selected)
 
 
 if __name__ == "__main__":

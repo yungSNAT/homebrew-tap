@@ -56,7 +56,9 @@ class TapTest(unittest.TestCase):
         if args[:2] == ("git", "show"):
             return self.base[args[2].removeprefix("base:")]
         self.assertEqual(args[:2], ("gh", "api"))
-        return json.dumps(self.rows[args[2].split("/")[2]])
+        rows = self.rows[args[2].split("/")[2]]
+        pages = [rows[i:i + 100] for i in range(0, len(rows), 100)] or [[]]
+        return json.dumps(pages if "--paginate" in args and "--slurp" in args else pages[0])
 
     def add_release(self, name, ver="10.2.1"):
         brew, win = tap.platforms(name, ver)
@@ -87,6 +89,19 @@ class TapTest(unittest.TestCase):
         output = Path("out").read_text(encoding="utf-8")
         self.assertEqual(output.count("title="), 1)
         self.assertEqual(output.count("v10.2.1"), 12)
+
+    def test_pin_beyond_first_page_is_found(self):
+        self.rows["Laconic"][:0] = [release(f"v{n}.0.0", []) for n in range(100)]
+        tap.main()
+        self.assertFalse(Path("out").exists())
+
+    def test_continued_draft_checks_previous_bumps_before_writing(self):
+        self.base["Formula/apollinaire.rb"] = '  version "0.0.1"'
+        self.add_release("pdfcraft-cli")
+        with patch.object(tap, "download") as download:
+            tap.main()
+            self.assertEqual(download.call_count, 9)
+            self.assertEqual(sum("ApollinaireASCII" in call.args[0] for call in download.call_args_list), 6)
 
     def test_read_only_then_one_bump(self):
         self.add_release(APP)
@@ -144,7 +159,7 @@ class TapTest(unittest.TestCase):
     def test_bad_readme_or_attestation_stops_the_bump(self):
         self.add_release("pdfcraft-cli")
         with (patch.object(tap, "download", side_effect=subprocess.CalledProcessError(1, "gh")),
-              self.assertRaisesRegex(SystemExit, "pdfcraft-cli")):
+              self.assertRaises(subprocess.CalledProcessError)):
             tap.main()
         Path("README.md").write_text("", encoding="utf-8")
         with patch.object(tap, "download"), self.assertRaisesRegex(SystemExit, "one README"):
@@ -158,6 +173,16 @@ class TapTest(unittest.TestCase):
             self.assertEqual(run.call_count, 5)
             self.assertEqual(download.call_count, 5)
             self.assertEqual(run.call_args.args[2], "reformed.exe")
+            self.assertEqual(run.call_args.args[-1], "arm64")
+
+
+def pe(machine):
+    image = bytearray(70)
+    image[0:2] = b"MZ"
+    image[60:64] = (64).to_bytes(4, "little")
+    image[64:68] = b"PE\x00\x00"
+    image[68:70] = machine.to_bytes(2, "little")
+    return image
 
 
 class ArchiveTest(unittest.TestCase):
@@ -187,16 +212,27 @@ class ArchiveTest(unittest.TestCase):
                 tap.download("org/name", row, "https://example.org/cli.zip", sha, folder)
             self.assertEqual(gh.call_args.args[:3], ("gh", "release", "download"))
 
+    def test_windows_architecture_checked_before_execution(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, SystemRoot="test"):
+            archive = Path(tmp, "release.zip")
+            with patch("subprocess.run") as run:
+                for data in (b"", bytes(80), pe(0xAA64), pe(0x8664)[:64]):
+                    with ZipFile(archive, "w") as z:
+                        z.writestr("tool.exe", data)
+                    with self.assertRaisesRegex(ValueError, "expected 64bit"):
+                        tap.check_windows(archive, {}, "tool.exe", "1.0.0", "64bit")
+                run.assert_not_called()
+
     def test_version_requires_a_complete_match_and_clean_environment(self):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, SystemRoot="test"):
             archive = Path(tmp, "release.zip")
             with ZipFile(archive, "w") as z:
-                z.writestr("package/tool.exe", b"binary")
+                z.writestr("package/tool.exe", pe(0x8664))
             with patch("subprocess.run") as run, redirect_stdout(io.StringIO()):
                 run.return_value.stdout = "tool 1.2.30\n"
                 with self.assertRaisesRegex(ValueError, "did not report"):
-                    tap.check_windows(archive, {"extract_dir": "package"}, "tool.exe", "1.2.3")
-                tap.check_windows(archive, {"extract_dir": "package"}, "tool.exe", "1.2.30")
+                    tap.check_windows(archive, {"extract_dir": "package"}, "tool.exe", "1.2.3", "64bit")
+                tap.check_windows(archive, {"extract_dir": "package"}, "tool.exe", "1.2.30", "64bit")
                 self.assertNotIn("GH_TOKEN", run.call_args.kwargs["env"])
                 self.assertEqual(run.call_args.kwargs["env"]["USERPROFILE"], tmp)
 
@@ -204,7 +240,7 @@ class ArchiveTest(unittest.TestCase):
         with patch("subprocess.run") as run:
             run.return_value.stdout = "output"
             self.assertEqual(tap.command("gh", "api"), "output")
-            run.assert_called_once_with(("gh", "api"), check=True, capture_output=True, text=True)
+            run.assert_called_once_with(("gh", "api"), check=True, capture_output=True, encoding="utf-8")
         with (tempfile.TemporaryDirectory() as tmp, chdir(tmp), patch("sys.argv", ["releases.py"]),
               self.assertRaisesRegex(ValueError, "inventory")):
             runpy.run_path(str(ROOT / "tools/releases.py"), run_name="__main__")

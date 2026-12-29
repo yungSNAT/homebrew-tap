@@ -36,6 +36,6 @@ class Apollinaire < Formula
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/apollinaire --version")
+    assert_includes shell_output("#{bin}/apollinaire --version").split, version.to_s
   end
 end

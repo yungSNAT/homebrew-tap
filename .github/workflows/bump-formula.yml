@@ -62,6 +62,7 @@ jobs:
               "bigsister": ("BigSister", "v", "ryanduguid/release-policy"),
               "hadeshelm": ("HadesHelm", "v", "ryanduguid/release-policy"),
               "laconic-check": ("Laconic", "laconic-check-v", "yungSNAT/Laconic"),
+              "pdfcraft-cli": ("PlutarchPages", "v", "yungSNAT/PlutarchPages"),
               "reformed-agent": ("reformed-agent", "v", "yungSNAT/reformed-agent"),
           }
 

@@ -1,18 +1,18 @@
 {
-    "version": "0.16.0",
+    "version": "0.17.0",
     "description": "Static art, block lettering and animation as real ASCII text",
     "homepage": "https://github.com/yungSNAT/ApollinaireASCII",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/yungSNAT/ApollinaireASCII/releases/download/v0.16.0/apollinaire-v0.16.0-x86_64-pc-windows-msvc.zip",
-            "hash": "df14857b5abc8fbd51b29d28d0bb913dd665dc1145c28e39440d47bce53ea486",
-            "extract_dir": "apollinaire-v0.16.0-x86_64-pc-windows-msvc"
+            "url": "https://github.com/yungSNAT/ApollinaireASCII/releases/download/v0.17.0/apollinaire-v0.17.0-x86_64-pc-windows-msvc.zip",
+            "hash": "bde65629574b111f4be4dccba324c23876ca09ec37ce10c25f63f143e94a00d7",
+            "extract_dir": "apollinaire-v0.17.0-x86_64-pc-windows-msvc"
         },
         "arm64": {
-            "url": "https://github.com/yungSNAT/ApollinaireASCII/releases/download/v0.16.0/apollinaire-v0.16.0-aarch64-pc-windows-msvc.zip",
-            "hash": "d251c1494a9ba49c5c06c7bbf2e5f84294019dafaf8e53e48a4aa35d21c733db",
-            "extract_dir": "apollinaire-v0.16.0-aarch64-pc-windows-msvc"
+            "url": "https://github.com/yungSNAT/ApollinaireASCII/releases/download/v0.17.0/apollinaire-v0.17.0-aarch64-pc-windows-msvc.zip",
+            "hash": "73afb762a54d3fbf92766f46182f8b49d8a809256f0a1b58064cca96a2e270fd",
+            "extract_dir": "apollinaire-v0.17.0-aarch64-pc-windows-msvc"
         }
     },
     "bin": "apollinaire.exe"

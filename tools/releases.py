@@ -233,10 +233,14 @@ def write_bump(changes, readme, selected):
         base = version(command("git", "show", f"{os.environ['GITHUB_SHA']}:{path.as_posix()}"))
         if parts(ver) < parts(base):
             raise ValueError(f"refusing to downgrade {name} from {base} to {ver}")
-        if ver != base:
-            # A continued draft may already contain upgrades from an earlier run.
+        # Verify new downloads and earlier upgrades carried over by the draft.
+        if path in changes or ver != base:
             verify_upgrade(name, ver, selected[name])
+        if ver != base:
             total.append((name, ver))
+    if not total:
+        print("No versions ahead of the base. Leaving the draft unchanged.")
+        return
     for path, content in {**changes, Path("README.md"): readme}.items():
         path.write_text(content, encoding="utf-8", newline="\n")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:

@@ -103,6 +103,15 @@ class TapTest(unittest.TestCase):
             self.assertEqual(download.call_count, 9)
             self.assertEqual(sum("ApollinaireASCII" in call.args[0] for call in download.call_args_list), 6)
 
+    def test_draft_catching_up_to_base_does_not_propose_an_empty_bump(self):
+        self.add_release(APP)
+        self.base["Formula/apollinaire.rb"] = '  version "10.2.1"'
+        with patch.object(tap, "download") as download, patch.object(Path, "write_text") as write:
+            tap.main()
+            self.assertEqual(download.call_count, 6)
+            write.assert_not_called()
+        self.assertFalse(Path("out").exists())
+
     def test_read_only_then_one_bump(self):
         self.add_release(APP)
         with patch.object(tap, "download") as download, patch("sys.argv", ["releases.py"]):

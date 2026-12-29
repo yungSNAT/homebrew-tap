@@ -1,8 +1,18 @@
 # homebrew-tap
 
-[![Homebrew](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml/badge.svg?branch=main)](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml) [![Codecov](https://codecov.io/gh/yungSNAT/homebrew-tap/branch/main/graph/badge.svg)](https://app.codecov.io/gh/yungSNAT/homebrew-tap) [![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
+[![Homebrew](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml/badge.svg?branch=main)](https://github.com/yungSNAT/homebrew-tap/actions/workflows/homebrew.yml)
+[![Codecov](https://codecov.io/gh/yungSNAT/homebrew-tap/branch/main/graph/badge.svg)](https://app.codecov.io/gh/yungSNAT/homebrew-tap)<br>
+[![licence: Apache-2.0](.github/assets/badges/licence.svg)](LICENSE)
 
-Install Apollinaire, BigSister, HadesHelm, Laconic (`laconic-check`), PdfCraft CLI (`pdfcraft-cli`) and Reformed Agent on macOS or Linux with [Homebrew](https://brew.sh/). On [Windows](#install-on-windows), use Scoop to install any of these tools except PdfCraft CLI.
+This [Homebrew](https://brew.sh/) tap and [Scoop](https://scoop.sh/) bucket installs 6 free command-line tools on macOS, Linux and Windows: Apollinaire, BigSister, HadesHelm, Laconic (`laconic-check`), PdfCraft CLI (`pdfcraft-cli`) and Reformed Agent. It is for people who want to install and update them with one command. On [Windows](#install-on-windows), Scoop installs every tool except PdfCraft CLI. [Formulae](#formulae) says what each tool does, and [Verify releases](#verify-releases) covers the checks on each new version.
+
+## When this tap fits
+
+Use it if you already have Homebrew or Scoop. Go to the tool's own repository instead when you want:
+
+- the Laconic writing skill, as this tap has only its checker
+- the PlutarchPages desktop app, as this tap has only its command line tool
+- `laconic-check` on an Intel Mac or Arm64 Linux, where you build it from source.
 
 ## Install on macOS or Linux
 
@@ -21,7 +31,7 @@ brew install yungSNAT/tap/reformed-agent
 
 ## Install on Windows
 
-With [Scoop](https://scoop.sh/) and Git installed, add the bucket once in PowerShell. This example installs HadesHelm and checks its version.
+With Scoop and Git installed, add the bucket once in PowerShell. This example installs HadesHelm and checks its version.
 
 ```powershell
 scoop bucket add yungsnat https://github.com/yungSNAT/homebrew-tap.git
@@ -55,11 +65,11 @@ The [daily update](.github/workflows/bump-formula.yml) verifies each new archive
 
 ## Formulae
 
-| Formula | Version | Repository |
-| --- | --- | --- |
-| `apollinaire` | 0.18.0 | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
-| `bigsister` | 0.14.0 | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
-| `hadeshelm` | 0.6.3 | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
-| `laconic-check` | 0.15.2 | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |
-| `pdfcraft-cli` | 0.24.6 | [yungSNAT/PlutarchPages](https://github.com/yungSNAT/PlutarchPages) |
-| `reformed-agent` | 0.25.10 | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |
+| Formula | Version | What it does | Repository |
+| --- | --- | --- | --- |
+| `apollinaire` | 0.18.0 | Makes static art, block lettering and animation as ASCII text | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
+| `bigsister` | 0.14.0 | Finds where a coding agent's tokens go, from its transcripts | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
+| `hadeshelm` | 0.6.3 | Prepares Australian Privacy Act requests to data brokers and tracks replies | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
+| `laconic-check` | 0.15.2 | Checks Markdown prose for Australian English and house style | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |
+| `pdfcraft-cli` | 0.24.6 | Inspects, converts and redacts PDFs and fills in PDF forms | [yungSNAT/PlutarchPages](https://github.com/yungSNAT/PlutarchPages) |
+| `reformed-agent` | 0.25.10 | Runs an autonomous AI agent, a Rust port of Hermes Agent | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |

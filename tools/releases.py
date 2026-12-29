@@ -7,7 +7,7 @@ import os
 import posixpath
 import re
 import shutil
-import subprocess  # nosec B404 - the tap needs the signed release tools and native version probes.
+import subprocess  # nosec B404 - run Git, the GitHub CLI and native version probes.
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile
@@ -29,11 +29,13 @@ def command(tool, *args):
     if tool not in ("gh", "git"):
         raise ValueError(f"unexpected tool: {tool}")
     path = Path(shutil.which(tool) or ".")
-    if (not path.is_absolute() or path.resolve().is_relative_to(Path.cwd())
-            or path.suffix.lower() in {".bat", ".cmd"}):
-        raise ValueError(f"no trusted {tool} executable outside the checkout")
+    target = path.resolve()
+    for candidate in (path, target):
+        if (not candidate.is_absolute() or candidate.is_relative_to(Path.cwd())
+                or candidate.suffix.lower() in {".bat", ".cmd"}):
+            raise ValueError(f"no trusted {tool} executable outside the checkout")
     # Fixed tools and separate arguments only. Never let Windows search the checkout.
-    return subprocess.run([str(path), *args], check=True, capture_output=True,  # nosec B603
+    return subprocess.run([str(target), *args], check=True, capture_output=True,  # nosec B603
                           encoding="utf-8", shell=False, timeout=180).stdout
 
 

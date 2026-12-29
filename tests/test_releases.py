@@ -241,7 +241,8 @@ class ArchiveTest(unittest.TestCase):
                 run.assert_not_called()
 
     def test_version_requires_a_complete_match_and_clean_environment(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, SystemRoot="test"):
+        with (tempfile.TemporaryDirectory() as tmp,
+              patch.dict(os.environ, SystemRoot="test", GH_TOKEN="test-only", clear=True)):
             archive = Path(tmp, "release.zip")
             with ZipFile(archive, "w") as z:
                 z.writestr("package/tool.exe", pe(0x8664))
@@ -250,9 +251,23 @@ class ArchiveTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "did not report"):
                     tap.check_windows(archive, {"extract_dir": "package"}, "tool.exe", "1.2.3", "64bit")
                 tap.check_windows(archive, {"extract_dir": "package"}, "tool.exe", "1.2.30", "64bit")
-                self.assertFalse(run.call_args.kwargs["shell"])
-                self.assertNotIn("GH_TOKEN", run.call_args.kwargs["env"])
-                self.assertEqual(run.call_args.kwargs["env"]["USERPROFILE"], tmp)
+                options = run.call_args.kwargs
+                self.assertFalse(options["shell"])
+                self.assertEqual(options["timeout"], 30)
+                self.assertEqual(options["cwd"], Path(tmp))
+                expected = dict.fromkeys(("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"), tmp)
+                self.assertEqual(options["env"], {**expected, "SystemRoot": "test"})
+
+    def test_checks_both_sides_of_a_tool_symlink(self):
+        inside = Path.cwd() / "gh.exe"
+        outside = ROOT.parent / "bin" / "gh.exe"
+        with patch("subprocess.run") as run, patch("shutil.which") as which:
+            for path, target in ((inside, outside), (outside, inside), (outside, outside.with_suffix(".cmd"))):
+                which.return_value = str(path)
+                with (self.subTest(path=path, target=target), patch.object(Path, "resolve", return_value=target),
+                      self.assertRaisesRegex(ValueError, "trusted")):
+                    tap.command("gh", "api")
+            run.assert_not_called()
 
     def test_rejects_tools_from_the_checkout_or_batch_files(self):
         with patch("subprocess.run") as run, patch("shutil.which") as which:

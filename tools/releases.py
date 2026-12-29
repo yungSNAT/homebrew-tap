@@ -35,6 +35,7 @@ def command(tool, *args):
                 or candidate.suffix.lower() in {".bat", ".cmd"}):
             raise ValueError(f"no trusted {tool} executable outside the checkout")
     # Fixed tools and separate arguments only. Never let Windows search the checkout.
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit, python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
     return subprocess.run([str(target), *args], check=True, capture_output=True,  # nosec B603
                           encoding="utf-8", shell=False, timeout=180).stdout
 
@@ -154,6 +155,7 @@ def check_windows(archive, entry, binary, ver, arch):
     profile = dict.fromkeys(("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"), str(exe.parent))
     profile["SystemRoot"] = os.environ["SystemRoot"]
     # Only the attested PE above runs, with a fixed argument in a fresh profile.
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit, python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
     result = subprocess.run([str(exe), "--version"], check=True, text=True, capture_output=True,  # nosec B603
                             shell=False, timeout=30, cwd=exe.parent, env=profile)
     if result.stdout.strip().split()[-1:] != [ver]:

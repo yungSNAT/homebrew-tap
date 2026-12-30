@@ -68,8 +68,8 @@ The [daily update](.github/workflows/bump-formula.yml) verifies each new archive
 | Formula | Version | What it does | Repository |
 | --- | --- | --- | --- |
 | `apollinaire` | 0.18.0 | Makes static art, block lettering and animation as ASCII text | [yungSNAT/ApollinaireASCII](https://github.com/yungSNAT/ApollinaireASCII) |
-| `bigsister` | 0.14.0 | Finds where a coding agent's tokens go, from its transcripts | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
+| `bigsister` | 0.14.1 | Finds where a coding agent's tokens go, from its transcripts | [yungSNAT/BigSister](https://github.com/yungSNAT/BigSister) |
 | `hadeshelm` | 0.6.3 | Prepares Australian Privacy Act requests to data brokers and tracks replies | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
-| `laconic-check` | 0.15.2 | Checks Markdown prose for Australian English and house style | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |
+| `laconic-check` | 0.15.3 | Checks Markdown prose for Australian English and house style | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |
 | `pdfcraft-cli` | 0.24.6 | Inspects, converts and redacts PDFs and fills in PDF forms | [yungSNAT/PlutarchPages](https://github.com/yungSNAT/PlutarchPages) |
-| `reformed-agent` | 0.25.10 | Runs an autonomous AI agent, a Rust port of Hermes Agent | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |
+| `reformed-agent` | 0.25.11 | Runs an autonomous AI agent, a Rust port of Hermes Agent | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |

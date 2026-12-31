@@ -72,4 +72,4 @@ The [daily update](.github/workflows/bump-formula.yml) verifies each new archive
 | `hadeshelm` | 0.6.3 | Prepares Australian Privacy Act requests to data brokers and tracks replies | [yungSNAT/HadesHelm](https://github.com/yungSNAT/HadesHelm) |
 | `laconic-check` | 0.15.3 | Checks Markdown prose for Australian English and house style | [yungSNAT/Laconic](https://github.com/yungSNAT/Laconic) |
 | `pdfcraft-cli` | 0.24.6 | Inspects, converts and redacts PDFs and fills in PDF forms | [yungSNAT/PlutarchPages](https://github.com/yungSNAT/PlutarchPages) |
-| `reformed-agent` | 0.25.11 | Runs an autonomous AI agent, a Rust port of Hermes Agent | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |
+| `reformed-agent` | 1.0.0 | Runs an autonomous AI agent, a Rust port of Hermes Agent | [yungSNAT/reformed-agent](https://github.com/yungSNAT/reformed-agent) |

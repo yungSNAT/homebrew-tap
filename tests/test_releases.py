@@ -98,10 +98,46 @@ class TapTest(unittest.TestCase):
     def test_continued_draft_checks_previous_bumps_before_writing(self):
         self.base["Formula/apollinaire.rb"] = '  version "0.0.1"'
         self.add_release("pdfcraft-cli")
-        with patch.object(tap, "download") as download:
+        with (patch.object(tap, "download") as download,
+              patch.object(tap, "manifest", wraps=tap.manifest) as manifest):
             tap.main()
+            self.assertEqual(manifest.call_count, len(tap.REPOS) + 1)
             self.assertEqual(download.call_count, 9)
             self.assertEqual(sum("ApollinaireASCII" in call.args[0] for call in download.call_args_list), 6)
+
+    def test_draft_cannot_change_version_after_validation(self):
+        self.add_release("pdfcraft-cli")
+        write = tap.write_bump
+
+        def change_version(changes, original, selected):
+            path.write_text('  version "99.0.0"', encoding="utf-8")
+            write(changes, original, selected)
+
+        for name in ("laconic-check", "pdfcraft-cli"):
+            path = Path("Formula", name + ".rb")
+            before = path.read_text(encoding="utf-8")
+            with (self.subTest(name=name), patch.object(tap, "write_bump", side_effect=change_version),
+                  patch.object(tap, "download") as download,
+                  self.assertRaisesRegex(ValueError, "changed")):
+                tap.main()
+            download.assert_not_called()
+            self.assertIn("99.0.0", path.read_text(encoding="utf-8"))
+            self.assertFalse(Path("out").exists())
+            path.write_text(before, encoding="utf-8")
+
+    def test_edit_during_download_stops_all_writes(self):
+        self.add_release("pdfcraft-cli")
+        path = Path("Formula/pdfcraft-cli.rb")
+        readme = Path("README.md").read_bytes()
+
+        def edit(*args):
+            path.write_text('  version "99.0.0"', encoding="utf-8")
+
+        with patch.object(tap, "download", side_effect=edit), self.assertRaisesRegex(ValueError, "changed"):
+            tap.main()
+        self.assertIn("99.0.0", path.read_text(encoding="utf-8"))
+        self.assertEqual(Path("README.md").read_bytes(), readme)
+        self.assertFalse(Path("out").exists())
 
     def test_requires_a_full_commit_for_the_trusted_base(self):
         self.add_release(APP)
@@ -119,6 +155,18 @@ class TapTest(unittest.TestCase):
             self.assertEqual(download.call_count, 6)
             write.assert_not_called()
         self.assertFalse(Path("out").exists())
+
+    def test_version_in_a_comment_does_not_shadow_the_formula_version(self):
+        self.add_release(APP)
+        path = Path("Formula/apollinaire.rb")
+        old = path.read_text(encoding="utf-8")
+        comment = f'# version "{tap.version(old)}"\n'
+        path.write_text(comment + old, encoding="utf-8")
+        with patch.object(tap, "download"):
+            tap.main()
+        updated = path.read_text(encoding="utf-8")
+        self.assertEqual(tap.version(updated), "10.2.1")
+        self.assertTrue(updated.startswith(comment))
 
     def test_read_only_then_one_bump(self):
         self.add_release(APP)

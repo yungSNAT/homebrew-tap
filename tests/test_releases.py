@@ -98,10 +98,28 @@ class TapTest(unittest.TestCase):
     def test_continued_draft_checks_previous_bumps_before_writing(self):
         self.base["Formula/apollinaire.rb"] = '  version "0.0.1"'
         self.add_release("pdfcraft-cli")
-        with patch.object(tap, "download") as download:
+        with (patch.object(tap, "download") as download,
+              patch.object(tap, "manifest", wraps=tap.manifest) as manifest):
             tap.main()
+            self.assertEqual(manifest.call_count, len(tap.REPOS) + 1)
             self.assertEqual(download.call_count, 9)
             self.assertEqual(sum("ApollinaireASCII" in call.args[0] for call in download.call_args_list), 6)
+
+    def test_draft_cannot_change_version_after_validation(self):
+        self.add_release("pdfcraft-cli")
+        write = tap.write_bump
+
+        def change_version(changes, readme, selected):
+            # These archive names are the same across releases, so checking filenames alone misses a change.
+            Path("Formula/laconic-check.rb").write_text('  version "99.0.0"', encoding="utf-8")
+            write(changes, readme, selected)
+
+        with (patch.object(tap, "write_bump", side_effect=change_version),
+              patch.object(tap, "download") as download,
+              self.assertRaisesRegex(ValueError, "version changed")):
+            tap.main()
+        download.assert_not_called()
+        self.assertFalse(Path("out").exists())
 
     def test_requires_a_full_commit_for_the_trusted_base(self):
         self.add_release(APP)

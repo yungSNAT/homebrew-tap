@@ -1,4 +1,5 @@
 """Check the tap and bucket against stable GitHub releases. Only --bump writes."""
+# pyright: strict
 
 import argparse
 import hashlib
@@ -10,6 +11,7 @@ import shutil
 import subprocess  # nosec B404 - run Git, the GitHub CLI and native version probes.
 import tempfile
 from pathlib import Path
+from typing import NamedTuple, NotRequired, TypedDict
 from zipfile import ZipFile
 
 REPOS = {
@@ -25,7 +27,29 @@ VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 PAIR = re.compile(r'^ +url "([^"]+)"\n +sha256 "([a-f0-9]{64})"$', re.MULTILINE)
 
 
-def command(tool, *args):
+class Asset(TypedDict):
+    name: str
+    state: str
+    size: int
+    digest: str | None
+
+
+class Release(TypedDict):
+    tag_name: str
+    draft: bool
+    prerelease: bool
+    immutable: NotRequired[bool]
+    assets: list[Asset]
+
+
+class Package(NamedTuple):
+    version: str
+    release: Release
+    brew: list[tuple[str, str]]
+    scoop: dict[str, dict[str, str]]
+
+
+def command(tool: str, *args: str) -> str:
     if tool not in ("gh", "git"):
         raise ValueError(f"unexpected tool: {tool}")
     path = Path(shutil.which(tool) or ".")
@@ -40,15 +64,16 @@ def command(tool, *args):
                           encoding="utf-8", shell=False, timeout=180).stdout
 
 
-def version(text):
+def version(text: str) -> str:
     matches = re.findall(r'^  version "([^"]+)"$', text, re.MULTILINE)
     if len(matches) != 1 or not re.fullmatch(VERSION, matches[0]):
         raise ValueError("expected one stable version")
     return matches[0]
 
 
-def releases(repo, prefix):
-    pages = json.loads(command("gh", "api", f"repos/{repo}/releases?per_page=100", "--paginate", "--slurp"))
+def releases(repo: str, prefix: str) -> dict[str, Release]:
+    raw = command("gh", "api", f"repos/{repo}/releases?per_page=100", "--paginate", "--slurp")
+    pages: list[list[Release]] = json.loads(raw)
     stable = {
         row["tag_name"][len(prefix):]: row
         for page in pages for row in page
@@ -60,7 +85,7 @@ def releases(repo, prefix):
     return stable
 
 
-def platforms(name, ver):
+def platforms(name: str, ver: str) -> tuple[list[str], dict[str, str]]:
     """Archive names in formula order, followed by the supported Scoop architectures."""
     if name == "pdfcraft-cli":
         return [f"{name}-{ver}-{suffix}" for suffix in (
@@ -84,7 +109,7 @@ def platforms(name, ver):
     return brew, win
 
 
-def manifest(name, ver, release):
+def manifest(name: str, ver: str, release: Release) -> Package:
     tag = release["tag_name"]
     if not release.get("immutable"):
         raise ValueError(f"held {tag}: release is mutable")
@@ -94,8 +119,8 @@ def manifest(name, ver, release):
         if (filename.startswith(name + "-") and "windows" in filename and filename.endswith(".zip")
                 and filename not in win.values()):
             raise ValueError(f"{tag}: unrecognised Windows archive {filename}")
-    urls = {}
-    for filename in [*brew, *win.values()]:
+
+    def download_pair(filename: str) -> tuple[str, str]:
         asset = assets.get(filename)
         if not asset:
             raise ValueError(f"{tag}: missing architecture or asset {filename}")
@@ -104,17 +129,19 @@ def manifest(name, ver, release):
                 or not re.fullmatch(r"sha256:[a-f0-9]{64}", digest)):
             raise ValueError(f"{tag}: incomplete asset {filename}")
         url = f"https://github.com/yungSNAT/{REPOS[name]}/releases/download/{tag}/{filename}"
-        urls[filename] = (url, digest[7:])
-    scoop = {}
+        return url, digest[7:]
+
+    pairs = [download_pair(filename) for filename in brew]
+    scoop: dict[str, dict[str, str]] = {}
     for arch, filename in win.items():
-        url, sha = urls[filename]
+        url, sha = download_pair(filename)
         scoop[arch] = {"url": url, "hash": sha}
         if name == "apollinaire":
             scoop[arch]["extract_dir"] = filename.removesuffix(".zip")
-    return [urls[f] for f in brew], scoop
+    return Package(ver, release, pairs, scoop)
 
 
-def download(repo, release, url, digest, folder):
+def download(repo: str, release: Release, url: str, digest: str, folder: Path) -> Path:
     """Use the release checksum and GitHub digest independently of the attestation."""
     tag = release["tag_name"]
     filename = url.rsplit("/", 1)[1]
@@ -139,7 +166,7 @@ def download(repo, release, url, digest, folder):
     return archive
 
 
-def check_windows(archive, entry, binary, ver, arch):
+def check_windows(archive: Path, entry: dict[str, str], binary: str, ver: str, arch: str) -> None:
     member = posixpath.join(entry.get("extract_dir", ""), binary)
     exe = archive.parent / binary
     with ZipFile(archive) as package:
@@ -152,8 +179,9 @@ def check_windows(archive, entry, binary, ver, arch):
         raise ValueError(f"{binary}: expected {arch} PE executable")
     exe.write_bytes(image)
     # The executable needs neither the workflow token nor the checkout as its working directory.
-    profile = dict.fromkeys(("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"), str(exe.parent))
-    profile["SystemRoot"] = os.environ["SystemRoot"]
+    profile: dict[str, str] = dict.fromkeys(("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"), str(exe.parent))
+    system_root = "SystemRoot"
+    profile[system_root] = os.environ[system_root]
     # Only the attested PE above runs, with a fixed argument in a fresh profile.
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit, python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
     result = subprocess.run([str(exe), "--version"], check=True, text=True, capture_output=True,  # nosec B603
@@ -163,9 +191,10 @@ def check_windows(archive, entry, binary, ver, arch):
     print(f"{archive.name}: {result.stdout.strip()}")
 
 
-def check_bucket(bucket, repo, release, ver, win, windows):
+def check_bucket(bucket: Path, repo: str, package: Package, windows: list[str]) -> dict[str, object]:
+    ver, release, _, win = package
     binary = ("reformed" if bucket.stem == "reformed-agent" else bucket.stem) + ".exe"
-    data = json.loads(bucket.read_text(encoding="utf-8"))
+    data: dict[str, object] = json.loads(bucket.read_text(encoding="utf-8"))
     if (data.get("version") != ver or data.get("architecture") != win
             or data.get("bin") != binary or data.get("homepage") != f"https://github.com/{repo}"
             or not data.get("license") or not data.get("description")
@@ -180,11 +209,11 @@ def check_bucket(bucket, repo, release, ver, win, windows):
     return data
 
 
-def parts(ver):
+def parts(ver: str) -> tuple[int, ...]:
     return tuple(map(int, ver.split(".")))
 
 
-def check(name, readme, *, bump, windows):
+def check(name: str, readme: str, *, bump: bool, windows: list[str]) -> tuple[str, dict[Path, str], Package]:
     repo = f"yungSNAT/{REPOS[name]}"
     path = Path("Formula", name + ".rb")
     text = path.read_text(encoding="utf-8")
@@ -193,23 +222,24 @@ def check(name, readme, *, bump, windows):
     latest = max(known, key=parts)
     if old not in known:
         raise ValueError(f"held {old}: no matching stable tag, latest is {latest}. Refusing downgrade")
-    pairs, win = manifest(name, old, known[old])
-    if PAIR.findall(text) != pairs or len(re.findall(r"^ +(?:url|sha256)\b", text, re.MULTILINE)) != 2 * len(pairs):
+    current = manifest(name, old, known[old])
+    if (PAIR.findall(text) != current.brew
+            or len(re.findall(r"^ +(?:url|sha256)\b", text, re.MULTILINE)) != 2 * len(current.brew)):
         raise ValueError(f"{old}: Homebrew URL, architecture or digest mismatch")
     bucket = Path("bucket", name + ".json")
-    if win:
-        data = check_bucket(bucket, repo, known[old], old, win, windows)
-    print(f"{name} {known[old]['tag_name']}: {len(pairs)} Homebrew and {len(win)} Windows archives match")
+    data = check_bucket(bucket, repo, current, windows) if current.scoop else None
+    print(f"{name} {current.release['tag_name']}: {len(current.brew)} Homebrew "
+          f"and {len(current.scoop)} Windows archives match")
     if latest == old:
-        return readme, {}, known[old]
+        return readme, {}, current
     print(f"{name}: newer stable release {latest} available")
-    new_pairs, new_win = manifest(name, latest, known[latest])
+    upgrade = manifest(name, latest, known[latest])
     if not bump:
-        return readme, {}, known[old]
+        return readme, {}, current
     text = text.replace(f'version "{old}"', f'version "{latest}"', 1)
-    replacements = iter(new_pairs)
+    replacements = iter(upgrade.brew)
 
-    def replace_pair(match):
+    def replace_pair(match: re.Match[str]) -> str:
         url, sha = next(replacements)
         return match[0].replace(match[1], url).replace(match[2], sha)
 
@@ -218,33 +248,36 @@ def check(name, readme, *, bump, windows):
     if readme.count(row) != 1:
         raise ValueError(f"expected one README.md row for {name} {old}")
     changes = {path: text}
-    if win:
-        data.update(version=latest, architecture=new_win)
+    if data is not None:
+        data.update(version=latest, architecture=upgrade.scoop)
         changes[bucket] = json.dumps(data, indent=4) + "\n"
-    return readme.replace(row, f"| `{name}` | {latest} |"), changes, known[latest]
+    return readme.replace(row, f"| `{name}` | {latest} |"), changes, upgrade
 
 
-def subject(pairs):
+def subject(pairs: list[tuple[str, str]]) -> str:
     if len(pairs) == 1:
         return f"chore({pairs[0][0]}): bump to v{pairs[0][1]}"
     return "chore(formula): bump " + ", ".join(f"{n} to v{v}" for n, v in pairs)
 
 
-def verify_upgrade(name, ver, release):
-    brew, win = manifest(name, ver, release)
+def verify_upgrade(name: str, package: Package) -> None:
     with tempfile.TemporaryDirectory() as tmp:
-        for url, digest in brew + [(v["url"], v["hash"]) for v in win.values()]:
-            download(f"yungSNAT/{REPOS[name]}", release, url, digest, Path(tmp))
+        for url, digest in package.brew + [(v["url"], v["hash"]) for v in package.scoop.values()]:
+            download(f"yungSNAT/{REPOS[name]}", package.release, url, digest, Path(tmp))
 
 
-def write_bump(changes, readme, selected):
+def write_bump(changes: dict[Path, str], readme: str, selected: dict[str, Package]) -> None:
     source = os.environ["GITHUB_SHA"]
     if not re.fullmatch(r"[a-f0-9]{40}", source):
         raise ValueError("the trusted base must be a full commit ID")
-    bumped, total = [], []
+    bumped: list[tuple[str, str]] = []
+    total: list[tuple[str, str]] = []
     for name in REPOS:
         path = Path("Formula", name + ".rb")
-        ver = version(changes.get(path, path.read_text(encoding="utf-8")))
+        package = selected[name]
+        ver = version(changes[path] if path in changes else path.read_text(encoding="utf-8"))
+        if ver != package.version:
+            raise ValueError(f"{path}: version changed after validation")
         if path in changes:
             bumped.append((name, ver))
         base = version(command("git", "show", f"{source}:{path.as_posix()}"))
@@ -252,7 +285,7 @@ def write_bump(changes, readme, selected):
             raise ValueError(f"refusing to downgrade {name} from {base} to {ver}")
         # Verify new downloads and earlier upgrades carried over by the draft.
         if path in changes or ver != base:
-            verify_upgrade(name, ver, selected[name])
+            verify_upgrade(name, package)
         if ver != base:
             total.append((name, ver))
     if not total:
@@ -264,7 +297,7 @@ def write_bump(changes, readme, selected):
         fh.write(f"commit={subject(bumped)}\ntitle={subject(total)}\n")
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--bump", action="store_true")
@@ -277,7 +310,9 @@ def main():
             or {p.stem for p in paths if p.suffix == ".json"} != set(REPOS) - {"pdfcraft-cli"}):
         raise ValueError("unexpected formula or bucket inventory")
     readme = paths[0].read_text(encoding="utf-8")
-    changes, errors, selected = {}, [], {}
+    changes: dict[Path, str] = {}
+    errors: list[str] = []
+    selected: dict[str, Package] = {}
     for name in REPOS:
         try:
             readme, files, selected[name] = check(name, readme, bump=args.bump, windows=args.windows)

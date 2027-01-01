@@ -191,10 +191,10 @@ def check_windows(archive: Path, entry: dict[str, str], binary: str, ver: str, a
     print(f"{archive.name}: {result.stdout.strip()}")
 
 
-def check_bucket(bucket: Path, repo: str, package: Package, windows: list[str]) -> dict[str, object]:
+def check_bucket(name: str, text: str, repo: str, package: Package, windows: list[str]) -> dict[str, object]:
     ver, release, _, win = package
-    binary = ("reformed" if bucket.stem == "reformed-agent" else bucket.stem) + ".exe"
-    data: dict[str, object] = json.loads(bucket.read_text(encoding="utf-8"))
+    binary = ("reformed" if name == "reformed-agent" else name) + ".exe"
+    data: dict[str, object] = json.loads(text)
     if (data.get("version") != ver or data.get("architecture") != win
             or data.get("bin") != binary or data.get("homepage") != f"https://github.com/{repo}"
             or not data.get("license") or not data.get("description")
@@ -213,10 +213,12 @@ def parts(ver: str) -> tuple[int, ...]:
     return tuple(map(int, ver.split(".")))
 
 
-def check(name: str, readme: str, *, bump: bool, windows: list[str]) -> tuple[str, dict[Path, str], Package]:
+def check(name: str, readme: str, original: dict[Path, str], *,
+          bump: bool, windows: list[str]) -> tuple[str, dict[Path, str], Package]:
     repo = f"yungSNAT/{REPOS[name]}"
     path = Path("Formula", name + ".rb")
     text = path.read_text(encoding="utf-8")
+    original[path] = text
     old = version(text)
     known = releases(repo, "laconic-check-v" if name == "laconic-check" else "v")
     latest = max(known, key=parts)
@@ -227,7 +229,10 @@ def check(name: str, readme: str, *, bump: bool, windows: list[str]) -> tuple[st
             or len(re.findall(r"^ +(?:url|sha256)\b", text, re.MULTILINE)) != 2 * len(current.brew)):
         raise ValueError(f"{old}: Homebrew URL, architecture or digest mismatch")
     bucket = Path("bucket", name + ".json")
-    data = check_bucket(bucket, repo, current, windows) if current.scoop else None
+    data = None
+    if current.scoop:
+        original[bucket] = bucket.read_text(encoding="utf-8")
+        data = check_bucket(name, original[bucket], repo, current, windows)
     print(f"{name} {current.release['tag_name']}: {len(current.brew)} Homebrew "
           f"and {len(current.scoop)} Windows archives match")
     if latest == old:
@@ -266,18 +271,24 @@ def verify_upgrade(name: str, package: Package) -> None:
             download(f"yungSNAT/{REPOS[name]}", package.release, url, digest, Path(tmp))
 
 
-def write_bump(changes: dict[Path, str], readme: str, selected: dict[str, Package]) -> None:
+def check_sources(original: dict[Path, str]) -> None:
+    for path, text in original.items():
+        if path.is_symlink() or path.read_text(encoding="utf-8") != text:
+            raise ValueError(f"{path}: source changed after validation")
+
+
+def write_bump(changes: dict[Path, str], original: dict[Path, str], selected: dict[str, Package]) -> None:
+
     source = os.environ["GITHUB_SHA"]
     if not re.fullmatch(r"[a-f0-9]{40}", source):
         raise ValueError("the trusted base must be a full commit ID")
+    check_sources(original)
     bumped: list[tuple[str, str]] = []
     total: list[tuple[str, str]] = []
     for name in REPOS:
         path = Path("Formula", name + ".rb")
         package = selected[name]
-        ver = version(changes[path] if path in changes else path.read_text(encoding="utf-8"))
-        if ver != package.version:
-            raise ValueError(f"{path}: version changed after validation")
+        ver = package.version
         if path in changes:
             bumped.append((name, ver))
         base = version(command("git", "show", f"{source}:{path.as_posix()}"))
@@ -291,7 +302,8 @@ def write_bump(changes: dict[Path, str], readme: str, selected: dict[str, Packag
     if not total:
         print("No versions ahead of the base. Leaving the draft unchanged.")
         return
-    for path, content in {**changes, Path("README.md"): readme}.items():
+    check_sources(original)
+    for path, content in changes.items():
         path.write_text(content, encoding="utf-8", newline="\n")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
         fh.write(f"commit={subject(bumped)}\ntitle={subject(total)}\n")
@@ -310,19 +322,21 @@ def main() -> None:
             or {p.stem for p in paths if p.suffix == ".json"} != set(REPOS) - {"pdfcraft-cli"}):
         raise ValueError("unexpected formula or bucket inventory")
     readme = paths[0].read_text(encoding="utf-8")
+    original = {paths[0]: readme}
     changes: dict[Path, str] = {}
     errors: list[str] = []
     selected: dict[str, Package] = {}
     for name in REPOS:
         try:
-            readme, files, selected[name] = check(name, readme, bump=args.bump, windows=args.windows)
+            readme, files, selected[name] = check(name, readme, original, bump=args.bump, windows=args.windows)
             changes.update(files)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             errors.append(f"{name}: {exc}")
     if errors:
         raise SystemExit("\n".join(errors))
     if changes:
-        write_bump(changes, readme, selected)
+        changes[paths[0]] = readme
+        write_bump(changes, original, selected)
 
 
 if __name__ == "__main__":

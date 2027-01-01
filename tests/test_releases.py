@@ -109,16 +109,34 @@ class TapTest(unittest.TestCase):
         self.add_release("pdfcraft-cli")
         write = tap.write_bump
 
-        def change_version(changes, readme, selected):
-            # These archive names are the same across releases, so checking filenames alone misses a change.
-            Path("Formula/laconic-check.rb").write_text('  version "99.0.0"', encoding="utf-8")
-            write(changes, readme, selected)
+        def change_version(changes, original, selected):
+            path.write_text('  version "99.0.0"', encoding="utf-8")
+            write(changes, original, selected)
 
-        with (patch.object(tap, "write_bump", side_effect=change_version),
-              patch.object(tap, "download") as download,
-              self.assertRaisesRegex(ValueError, "version changed")):
+        for name in ("laconic-check", "pdfcraft-cli"):
+            path = Path("Formula", name + ".rb")
+            before = path.read_text(encoding="utf-8")
+            with (self.subTest(name=name), patch.object(tap, "write_bump", side_effect=change_version),
+                  patch.object(tap, "download") as download,
+                  self.assertRaisesRegex(ValueError, "changed")):
+                tap.main()
+            download.assert_not_called()
+            self.assertIn("99.0.0", path.read_text(encoding="utf-8"))
+            self.assertFalse(Path("out").exists())
+            path.write_text(before, encoding="utf-8")
+
+    def test_edit_during_download_stops_all_writes(self):
+        self.add_release("pdfcraft-cli")
+        path = Path("Formula/pdfcraft-cli.rb")
+        readme = Path("README.md").read_bytes()
+
+        def edit(*args):
+            path.write_text('  version "99.0.0"', encoding="utf-8")
+
+        with patch.object(tap, "download", side_effect=edit), self.assertRaisesRegex(ValueError, "changed"):
             tap.main()
-        download.assert_not_called()
+        self.assertIn("99.0.0", path.read_text(encoding="utf-8"))
+        self.assertEqual(Path("README.md").read_bytes(), readme)
         self.assertFalse(Path("out").exists())
 
     def test_requires_a_full_commit_for_the_trusted_base(self):

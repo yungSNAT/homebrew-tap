@@ -156,6 +156,18 @@ class TapTest(unittest.TestCase):
             write.assert_not_called()
         self.assertFalse(Path("out").exists())
 
+    def test_version_in_a_comment_does_not_shadow_the_formula_version(self):
+        self.add_release(APP)
+        path = Path("Formula/apollinaire.rb")
+        old = path.read_text(encoding="utf-8")
+        comment = f'# version "{tap.version(old)}"\n'
+        path.write_text(comment + old, encoding="utf-8")
+        with patch.object(tap, "download"):
+            tap.main()
+        updated = path.read_text(encoding="utf-8")
+        self.assertEqual(tap.version(updated), "10.2.1")
+        self.assertTrue(updated.startswith(comment))
+
     def test_read_only_then_one_bump(self):
         self.add_release(APP)
         with patch.object(tap, "download") as download, patch("sys.argv", ["releases.py"]):

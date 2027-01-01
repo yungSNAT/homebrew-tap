@@ -24,6 +24,7 @@ REPOS = {
 }
 WINDOWS = {"64bit": "x86_64", "arm64": "aarch64", "32bit": "i686"}
 VERSION = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+VERSION_LINE = re.compile(r'^  version "([^"]+)"$', re.MULTILINE)
 PAIR = re.compile(r'^ +url "([^"]+)"\n +sha256 "([a-f0-9]{64})"$', re.MULTILINE)
 
 
@@ -65,7 +66,7 @@ def command(tool: str, *args: str) -> str:
 
 
 def version(text: str) -> str:
-    matches = re.findall(r'^  version "([^"]+)"$', text, re.MULTILINE)
+    matches = VERSION_LINE.findall(text)
     if len(matches) != 1 or not re.fullmatch(VERSION, matches[0]):
         raise ValueError("expected one stable version")
     return matches[0]
@@ -241,7 +242,7 @@ def check(name: str, readme: str, original: dict[Path, str], *,
     upgrade = manifest(name, latest, known[latest])
     if not bump:
         return readme, {}, current
-    text = text.replace(f'version "{old}"', f'version "{latest}"', 1)
+    text = VERSION_LINE.sub(f'  version "{latest}"', text)
     replacements = iter(upgrade.brew)
 
     def replace_pair(match: re.Match[str]) -> str:
